@@ -1,14 +1,14 @@
 /**
- * Built-in intelligent suggestion engine used when no external AI_API_KEY is configured
- * or when AI_PROVIDER=mock. Produces domain-specific task drafts, action checklists,
- * and focus-aware priority rankings from the user's actual tasks.
+ * Built-in rule-based suggestion engine used when no external AI_API_KEY is configured
+ * or when AI_PROVIDER=mock. Uses word-boundary matching so substrings inside unrelated words
+ * (e.g. "ui" inside "prerequisites") never trigger the wrong domain playbook.
  */
 
 const DOMAIN_PLAYBOOKS = [
   {
-    match: /(api|backend|server|database|schema|bug|fix|code|react|frontend|deploy|test|auth|endpoint|migration|debug)/i,
+    match: /\b(api|backend|server|database|schema|bug|fix|code|react|frontend|deploy|test|auth|endpoint|migration|debug|node|express|mongodb|docker|git)\b/i,
     buildDescription: (title, categoryNote) =>
-      `Implement and verify "${title}"${categoryNote} with clean error handling and test coverage.\n\nChecklist:\n- Confirm edge cases, input validation, and expected API/UI behavior\n- Implement changes cleanly across affected modules\n- Run automated tests and verify end-to-end locally`,
+      `Implement and verify "${title}"${categoryNote} with clean error handling and test coverage.\n\nChecklist:\n- Confirm edge cases, input validation, and expected behavior\n- Implement changes cleanly across affected modules\n- Run automated tests and verify end-to-end`,
     buildSteps: (title) => [
       `Review existing modules and requirements for "${title}"`,
       'Identify edge cases, validation rules, and dependencies',
@@ -19,35 +19,48 @@ const DOMAIN_PLAYBOOKS = [
     estimate: 90,
   },
   {
-    match: /(design|ui|ux|wireframe|mockup|figma|layout|prototype|landing|logo|theme)/i,
+    match: /\b(java|python|javascript|typescript|spring|sql|html|css|dsa|algorithm|algorithms|kotlin|swift|golang|rust|php|study|learn|course|read|exam|practice|research|tutorial|certification|homework|assignment|programming)\b/i,
     buildDescription: (title, categoryNote) =>
-      `Design "${title}"${categoryNote} with clear hierarchy, accessible contrast, and responsive layout across screen sizes.\n\nChecklist:\n- Gather inspiration, copy, and brand constraints\n- Draft layout and key visual states (empty, loading, error)\n- Review spacing, mobile fit, and contrast`,
+      `Build practical fluency in "${title}"${categoryNote} through focused concept review and hands-on exercises.\n\nChecklist:\n- Review core fundamentals and key syntax\n- Build or trace small working examples\n- Summarize takeaways and tricky edge cases`,
+    buildSteps: (title) => [
+      `Set up tools and review core fundamentals for "${title}"`,
+      'Work through key concepts with short, focused examples',
+      `Build a small practice exercise or mini-project using "${title}"`,
+      'Test edge cases and fix errors or gaps in understanding',
+      'Summarize key notes and next topics to revisit',
+    ],
+    estimate: 60,
+  },
+  {
+    match: /\b(design|ui|ux|wireframe|mockup|figma|layout|prototype|landing|logo|theme)\b/i,
+    buildDescription: (title, categoryNote) =>
+      `Design "${title}"${categoryNote} with clear visual hierarchy, accessible contrast, and responsive spacing.\n\nChecklist:\n- Gather layout references, copy, and constraints\n- Design key screens and interactive states\n- Review mobile fit, spacing, and contrast`,
     buildSteps: (title) => [
       `Define user flow and visual goals for "${title}"`,
       'Sketch key layout sections and component states',
       'Refine typography, spacing, and color hierarchy',
       'Check responsiveness on mobile and desktop widths',
-      'Export assets or gather feedback for final polish',
+      'Gather feedback and export final assets',
     ],
     estimate: 75,
   },
   {
-    match: /(interview|resume|cv|portfolio|job|application|cover letter|linkedin)/i,
+    match: /\b(interview|resume|cv|portfolio|job|application|linkedin)\b|cover letter/i,
     buildDescription: (title, categoryNote) =>
-      `Complete "${title}"${categoryNote} with tailored, quantifiable highlights and a final accuracy check.\n\nChecklist:\n- Tailor content to the specific role or audience\n- Highlight measurable outcomes and recent projects\n- Proofread formatting, links, and contact details`,
+      `Complete "${title}"${categoryNote} with tailored, measurable highlights and a final accuracy check.\n\nChecklist:\n- Tailor content to the target role or audience\n- Highlight measurable outcomes and recent projects\n- Proofread formatting, dates, and links`,
     buildSteps: (title) => [
       `Review target role requirements for "${title}"`,
       'Select strongest projects, metrics, and talking points',
-      'Update content for clarity and impact',
+      'Update content for clarity and concise impact',
       'Proofread spelling, dates, and external links',
-      'Save final PDF/link and submit or schedule follow-up',
+      'Save final copy and submit or schedule follow-up',
     ],
     estimate: 60,
   },
   {
-    match: /(budget|invoice|tax|expense|bill|rent|payment|salary|finance|bank|accounting)/i,
+    match: /\b(budget|invoice|tax|expense|bill|rent|payment|salary|finance|bank|accounting)\b/i,
     buildDescription: (title, categoryNote) =>
-      `Handle "${title}"${categoryNote} accurately by verifying figures, due dates, and confirmation receipts.\n\nChecklist:\n- Cross-check amounts, dates, and account details\n- Process or reconcile pending line items\n- Archive confirmation or updated ledger`,
+      `Handle "${title}"${categoryNote} accurately by verifying figures, due dates, and confirmation receipts.\n\nChecklist:\n- Cross-check amounts, dates, and account details\n- Process or reconcile pending line items\n- Save confirmation or updated ledger`,
     buildSteps: (title) => [
       `Gather statements, receipts, or amounts for "${title}"`,
       'Verify totals, deadlines, and account details',
@@ -57,7 +70,7 @@ const DOMAIN_PLAYBOOKS = [
     estimate: 35,
   },
   {
-    match: /(report|doc|slides|deck|presentation|proposal|write|article|blog|summary|review|meeting|agenda|notes)/i,
+    match: /\b(report|doc|docs|slides|deck|presentation|proposal|write|article|blog|summary|review|meeting|agenda|notes)\b/i,
     buildDescription: (title, categoryNote) =>
       `Prepare "${title}"${categoryNote} so key takeaways, supporting numbers, and next actions are clear.\n\nChecklist:\n- Gather supporting metrics and source notes\n- Structure a concise outline before writing full copy\n- Proofread and share for review`,
     buildSteps: (title) => [
@@ -70,20 +83,7 @@ const DOMAIN_PLAYBOOKS = [
     estimate: 60,
   },
   {
-    match: /(study|learn|course|read|exam|practice|research|tutorial|certification|homework|assignment)/i,
-    buildDescription: (title, categoryNote) =>
-      `Work through "${title}"${categoryNote} with focused practice and concise notes for review.\n\nChecklist:\n- Cover core concepts without distractions\n- Work through examples or practice questions\n- Summarize takeaways and questions to revisit`,
-    buildSteps: (title) => [
-      `Define the specific scope and goal for "${title}"`,
-      'Skim headings and key concepts to build context',
-      'Study actively and capture brief summary notes',
-      'Complete practice exercises or self-test without notes',
-      'List weak spots to review in the next session',
-    ],
-    estimate: 50,
-  },
-  {
-    match: /(call|email|reply|follow up|reach out|schedule|client|vendor|support|feedback)/i,
+    match: /\b(call|email|reply|schedule|client|vendor|support|feedback)\b|follow up|reach out/i,
     buildDescription: (title, categoryNote) =>
       `Follow through on "${title}"${categoryNote} with clear talking points and next steps.\n\nChecklist:\n- Review prior context or thread history\n- Prepare key questions or decisions needed\n- Log outcome and any follow-up deadline`,
     buildSteps: (title) => [
@@ -95,9 +95,9 @@ const DOMAIN_PLAYBOOKS = [
     estimate: 25,
   },
   {
-    match: /(buy|shop|grocery|groceries|order|errand|pick up|deliver|return|gift)/i,
+    match: /\b(buy|shop|grocery|groceries|order|errand|deliver|return|gift)\b|pick up/i,
     buildDescription: (title, categoryNote) =>
-      `Complete "${title}"${categoryNote} efficiently by listing exact items and confirming availability before heading out or ordering.\n\nChecklist:\n- Confirm quantities, sizes, or brand preferences\n- Check budget or delivery timing\n- Verify order or receipt once done`,
+      `Complete "${title}"${categoryNote} efficiently by listing exact items and confirming availability before ordering.\n\nChecklist:\n- Confirm quantities, sizes, or brand preferences\n- Check prices or delivery timing\n- Verify order or receipt once done`,
     buildSteps: (title) => [
       `List exact items and quantities needed for "${title}"`,
       'Check stock, prices, or store/delivery timing',
@@ -107,7 +107,7 @@ const DOMAIN_PLAYBOOKS = [
     estimate: 30,
   },
   {
-    match: /(trip|travel|flight|hotel|book|vacation|itinerary|pack|visa)/i,
+    match: /\b(trip|travel|flight|hotel|book|vacation|itinerary|pack|visa)\b/i,
     buildDescription: (title, categoryNote) =>
       `Organize "${title}"${categoryNote} with confirmed bookings, dates, and essential documents ready.\n\nChecklist:\n- Confirm travel dates, times, and cancellation terms\n- Save booking confirmations offline\n- Prepare packing or document checklist`,
     buildSteps: (title) => [
@@ -119,9 +119,9 @@ const DOMAIN_PLAYBOOKS = [
     estimate: 55,
   },
   {
-    match: /(clean|organize|declutter|repair|fix home|laundry|cook|meal prep|maintenance)/i,
+    match: /\b(clean|organize|declutter|repair|laundry|cook|maintenance)\b|meal prep|fix home/i,
     buildDescription: (title, categoryNote) =>
-      `Complete "${title}"${categoryNote} in one focused block without getting sidetracked.\n\nChecklist:\n- Gather supplies or ingredients upfront\n- Tackle the main area or step first\n- Reset and put tools/items back in place`,
+      `Complete "${title}"${categoryNote} in one focused block without getting sidetracked.\n\nChecklist:\n- Gather supplies or ingredients upfront\n- Tackle the main area or step first\n- Reset and put tools or items back in place`,
     buildSteps: (title) => [
       `Gather supplies or tools needed for "${title}"`,
       'Clear clutter or prep workspace first',
@@ -131,7 +131,7 @@ const DOMAIN_PLAYBOOKS = [
     estimate: 40,
   },
   {
-    match: /(workout|gym|run|walk|yoga|health|doctor|dentist|sleep|meditate|fitness)/i,
+    match: /\b(workout|gym|run|walk|yoga|health|doctor|dentist|sleep|meditate|fitness)\b/i,
     buildDescription: (title, categoryNote) =>
       `Complete "${title}"${categoryNote} at a sustainable pace and keep track of consistency.\n\nChecklist:\n- Block a dedicated time slot\n- Prepare essentials ahead of time\n- Note how energy levels felt or any follow-up`,
     buildSteps: (title) => [
@@ -146,7 +146,7 @@ const DOMAIN_PLAYBOOKS = [
 
 const DEFAULT_PLAYBOOK = {
   buildDescription: (title, categoryNote) =>
-    `Plan and complete "${title}"${categoryNote} with clear checkpoints.\n\nChecklist:\n- Confirm desired outcome and deadline for "${title}"\n- Gather any files, links, or prerequisites\n- Review the finished result before closing`,
+    `Plan and complete "${title}"${categoryNote} with clear checkpoints.\n\nChecklist:\n- Confirm desired outcome and deadline for "${title}"\n- Gather any files, links, or materials needed\n- Review the finished result before closing`,
   buildSteps: (title) => [
     `Define the exact goal and deadline for "${title}"`,
     'Collect any information, links, or tools needed to start',
@@ -164,14 +164,14 @@ const pickPlaybook = (primaryText, secondaryText = '') =>
   findDomainPlaybook(primaryText) || findDomainPlaybook(secondaryText) || DEFAULT_PLAYBOOK;
 
 const inferPriority = (title, providedPriority) => {
-  if (/(urgent|asap|critical|blocker|outage|emergency|deadline today|hotfix|overdue)/i.test(title)) {
+  if (/\b(urgent|asap|critical|blocker|outage|emergency|hotfix|overdue)\b|deadline today/i.test(title)) {
     return 'urgent';
   }
-  if (/(important|client|launch|submit|release|interview|exam|tax|rent|deadline)/i.test(title)) {
+  if (/\b(important|client|launch|submit|release|interview|exam|tax|rent|deadline)\b/i.test(title)) {
     return providedPriority && providedPriority !== 'medium' ? providedPriority : 'high';
   }
   if (providedPriority) return providedPriority;
-  if (/(someday|optional|wishlist|maybe|later)/i.test(title)) return 'low';
+  if (/\b(someday|optional|wishlist|maybe|later)\b/i.test(title)) return 'low';
   return 'medium';
 };
 
@@ -229,16 +229,6 @@ export const mockAiProvider = {
     const cleanTitle = title.trim();
     const playbook = pickPlaybook(cleanTitle, description || '');
     const baseSteps = [...playbook.buildSteps(cleanTitle)];
-
-    if (description && description.trim().length > 40 && baseSteps.length < maxSteps + 1) {
-      const bulletMatches = description
-        .split('\n')
-        .map((line) => line.replace(/^[-*•\d.)\s]+/, '').trim())
-        .filter((line) => line.length >= 6 && line.length <= 120 && !line.endsWith(':'));
-      if (bulletMatches.length > 0) {
-        baseSteps.splice(1, 0, bulletMatches[0]);
-      }
-    }
 
     const seen = new Set();
     const selected = [];

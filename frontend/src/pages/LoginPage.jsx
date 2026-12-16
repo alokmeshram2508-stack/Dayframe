@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { getStoredEmail } from '../api/client.js';
 import { AuthShowcase } from '../components/auth/AuthShowcase.jsx';
 import { Alert } from '../components/common/Alert.jsx';
 import { Spinner } from '../components/common/Spinner.jsx';
@@ -10,9 +11,10 @@ export const LoginPage = () => {
   const { user, login } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => getStoredEmail());
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -20,15 +22,32 @@ export const LoginPage = () => {
     return <Navigate to="/dashboard" replace />;
   }
 
+  const handlePasswordKeyEvent = (e) => {
+    if (typeof e.getModifierState === 'function') {
+      setCapsLockOn(e.getModifierState('CapsLock'));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      setError('Enter both your email address and password.');
+      return;
+    }
+
     setError('');
     setSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
+      await login({ email: cleanEmail, password });
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(err.message || 'Sign in failed. Please check your credentials.');
+      const msg = err.message || 'Sign in failed. Please check your credentials.';
+      setError(
+        err.status === 401
+          ? `${msg} Check Caps Lock or create an account if you haven't registered yet.`
+          : msg
+      );
     } finally {
       setSubmitting(false);
     }
@@ -53,6 +72,7 @@ export const LoginPage = () => {
               </label>
               <input
                 id="login-email"
+                name="email"
                 type="email"
                 className="input"
                 value={email}
@@ -70,11 +90,14 @@ export const LoginPage = () => {
               <div className="password-wrap">
                 <input
                   id="login-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
                   className="input"
                   style={{ paddingRight: '2.4rem' }}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onKeyUp={handlePasswordKeyEvent}
+                  onKeyDown={handlePasswordKeyEvent}
                   placeholder="Enter your password"
                   autoComplete="current-password"
                   required
@@ -88,6 +111,11 @@ export const LoginPage = () => {
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
+              {capsLockOn && (
+                <div style={{ fontSize: '0.78rem', color: 'var(--warning)' }}>
+                  Caps Lock is on
+                </div>
+              )}
             </div>
 
             <button type="submit" className="btn btn-primary" disabled={submitting}>

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { aiApi } from '../api/ai.api.js';
+import { QuickAddTask } from '../components/tasks/QuickAddTask.jsx';
 import { TaskFormModal } from '../components/tasks/TaskFormModal.jsx';
 import { TaskList } from '../components/tasks/TaskList.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
@@ -106,6 +107,45 @@ describe('Dayframe Frontend Components', () => {
     fireEvent.click(screen.getByRole('button', { name: /suggest steps/i }));
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Upstream AI quota exceeded');
+    });
+
+    spyDesc.mockRestore();
+    spyBreakdown.mockRestore();
+  });
+
+  it('supports one-click Auto-plan from QuickAddTask bar', async () => {
+    const onCreateTask = vi.fn().mockResolvedValue({});
+    const spyDesc = vi.spyOn(aiApi, 'generateDescription').mockResolvedValueOnce({
+      description: 'Java practice plan',
+      suggestedPriority: 'high',
+      estimatedMinutes: 60,
+    });
+    const spyBreakdown = vi.spyOn(aiApi, 'breakdown').mockResolvedValueOnce({
+      steps: [{ text: 'Review Java OOP basics', completed: false }],
+    });
+
+    render(
+      <QuickAddTask
+        categories={[{ id: 'cat-1', name: 'Learning', color: '#d97706' }]}
+        onCreateTask={onCreateTask}
+      />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(/quick add a task/i), {
+      target: { value: 'Learn Java OOP' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /auto-plan/i }));
+
+    await waitFor(() => {
+      expect(onCreateTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Learn Java OOP',
+          description: 'Java practice plan',
+          priority: 'high',
+          aiAssisted: true,
+          steps: [{ text: 'Review Java OOP basics', completed: false }],
+        })
+      );
     });
 
     spyDesc.mockRestore();

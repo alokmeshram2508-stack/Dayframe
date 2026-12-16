@@ -20,6 +20,7 @@ logs/
 *.log
 npm-debug.log*
 .mongodb-data/
+**/.mongodb-data/
 
 # Coverage & test artifacts
 coverage/

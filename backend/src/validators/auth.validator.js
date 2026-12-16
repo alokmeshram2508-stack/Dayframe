@@ -15,7 +15,7 @@ export const registerSchema = z.object({
       .max(120, 'Email cannot exceed 120 characters'),
     password: z
       .string({ required_error: 'Password is required' })
-      .min(8, 'Password must be at least 8 characters')
+      .min(6, 'Password must be at least 6 characters')
       .max(128, 'Password cannot exceed 128 characters'),
   }),
 });

@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 const TOKEN_STORAGE_KEY = 'dayframe_auth_token';
+const LAST_EMAIL_STORAGE_KEY = 'dayframe_last_email';
 
 const safeStorage = () => {
   try {
@@ -22,6 +23,16 @@ export const setStoredToken = (token) => {
     storage.setItem(TOKEN_STORAGE_KEY, token);
   } else {
     storage.removeItem(TOKEN_STORAGE_KEY);
+  }
+};
+
+export const getStoredEmail = () => safeStorage()?.getItem(LAST_EMAIL_STORAGE_KEY) || '';
+
+export const setStoredEmail = (email) => {
+  const storage = safeStorage();
+  if (!storage) return;
+  if (email) {
+    storage.setItem(LAST_EMAIL_STORAGE_KEY, email);
   }
 };
 

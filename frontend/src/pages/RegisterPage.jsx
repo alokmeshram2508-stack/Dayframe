@@ -14,6 +14,7 @@ export const RegisterPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,14 +22,20 @@ export const RegisterPage = () => {
     return <Navigate to="/dashboard" replace />;
   }
 
+  const handlePasswordKeyEvent = (e) => {
+    if (typeof e.getModifierState === 'function') {
+      setCapsLockOn(e.getModifierState('CapsLock'));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (name.trim().length < 2) {
       setError('Name must be at least 2 characters.');
       return;
     }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
       return;
     }
 
@@ -37,7 +44,7 @@ export const RegisterPage = () => {
     try {
       await register({
         name: name.trim(),
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
       });
       navigate('/dashboard', { replace: true });
@@ -67,6 +74,7 @@ export const RegisterPage = () => {
               </label>
               <input
                 id="reg-name"
+                name="name"
                 type="text"
                 className="input"
                 value={name}
@@ -83,6 +91,7 @@ export const RegisterPage = () => {
               </label>
               <input
                 id="reg-email"
+                name="email"
                 type="email"
                 className="input"
                 value={email}
@@ -100,14 +109,17 @@ export const RegisterPage = () => {
               <div className="password-wrap">
                 <input
                   id="reg-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
                   className="input"
                   style={{ paddingRight: '2.4rem' }}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
+                  onKeyUp={handlePasswordKeyEvent}
+                  onKeyDown={handlePasswordKeyEvent}
+                  placeholder="At least 6 characters"
                   autoComplete="new-password"
-                  minLength={8}
+                  minLength={6}
                   required
                 />
                 <button
@@ -118,6 +130,14 @@ export const RegisterPage = () => {
                 >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem' }}>
+                <span style={{ color: password.length >= 6 ? 'var(--success)' : 'var(--text-muted)' }}>
+                  {password.length >= 6
+                    ? 'Password length looks good'
+                    : `Minimum 6 characters (${password.length}/6)`}
+                </span>
+                {capsLockOn && <span style={{ color: 'var(--warning)' }}>Caps Lock is on</span>}
               </div>
             </div>
 

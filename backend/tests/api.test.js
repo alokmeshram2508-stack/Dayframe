@@ -81,7 +81,7 @@ describe('Health & Auth API', () => {
   });
 
   it('validates login credentials and rejects unauthorized or invalid JWT requests', async () => {
-    const { userPayload } = await registerUser();
+    const { userPayload } = await registerUser({ password: 'pass12' });
 
     const badLogin = await request(app)
       .post('/api/auth/login')
@@ -90,7 +90,7 @@ describe('Health & Auth API', () => {
 
     const goodLogin = await request(app)
       .post('/api/auth/login')
-      .send({ email: userPayload.email, password: userPayload.password });
+      .send({ email: `  ${userPayload.email.toUpperCase()}  `, password: userPayload.password });
     assert.equal(goodLogin.status, 200);
     assert.ok(goodLogin.body.data.token);
 
@@ -306,12 +306,25 @@ describe('AI Integration & Error Handling', () => {
     assert.equal(descRes.body.data.suggestedPriority, 'urgent');
     assert.ok(descRes.body.data.description.length > 20);
 
+    const javaRes = await request(app)
+      .post('/api/ai/breakdown')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'java',
+        description: 'Gather any files, links, or prerequisites',
+        maxSteps: 5,
+      });
+    assert.equal(javaRes.status, 200);
+    assert.equal(javaRes.body.data.steps.length, 5);
+    assert.doesNotMatch(javaRes.body.data.steps[0].text, /visual goals|user flow/i);
+    assert.match(javaRes.body.data.steps[0].text, /fundamentals.*java/i);
+
     const groceryRes = await request(app)
       .post('/api/ai/breakdown')
       .set('Authorization', `Bearer ${token}`)
       .send({
         title: 'Buy groceries for dinner',
-        description: 'Check budget or delivery timing before ordering',
+        description: 'Check prices or delivery timing before ordering',
         maxSteps: 4,
       });
     assert.equal(groceryRes.status, 200);

@@ -45,8 +45,9 @@ export const TaskFormModal = ({
   const [priorityTouched, setPriorityTouched] = useState(Boolean(initialTask));
   const [newStepText, setNewStepText] = useState('');
   const [saving, setSaving] = useState(false);
-  const [aiAction, setAiAction] = useState(null);
-  const [aiNotice, setAiNotice] = useState('');
+  const [aiAction, setAiAction] = useState(null); // 'description' | 'breakdown' | 'all' | null
+  const [descNotice, setDescNotice] = useState('');
+  const [stepsNotice, setStepsNotice] = useState('');
   const [error, setError] = useState('');
   const [aiError, setAiError] = useState('');
 
@@ -57,7 +58,8 @@ export const TaskFormModal = ({
       setNewStepText('');
       setError('');
       setAiError('');
-      setAiNotice('');
+      setDescNotice('');
+      setStepsNotice('');
       setAiAction(null);
     }
   }, [isOpen, initialTask]);
@@ -72,7 +74,7 @@ export const TaskFormModal = ({
     }
 
     setAiError('');
-    setAiNotice('');
+    setDescNotice('');
     setAiAction('description');
     try {
       const result = await aiApi.generateDescription({
@@ -84,10 +86,11 @@ export const TaskFormModal = ({
       setForm((prev) => ({
         ...prev,
         description: result.description,
-        priority: !priorityTouched && result.suggestedPriority ? result.suggestedPriority : prev.priority,
+        priority:
+          !priorityTouched && result.suggestedPriority ? result.suggestedPriority : prev.priority,
         aiAssisted: true,
       }));
-      setAiNotice(
+      setDescNotice(
         result.estimatedMinutes
           ? `Description drafted (~${result.estimatedMinutes} min estimated).`
           : 'Description drafted.'
@@ -106,7 +109,7 @@ export const TaskFormModal = ({
     }
 
     setAiError('');
-    setAiNotice('');
+    setStepsNotice('');
     setAiAction('breakdown');
     try {
       const result = await aiApi.breakdown({
@@ -121,13 +124,63 @@ export const TaskFormModal = ({
         steps: merged,
         aiAssisted: true,
       }));
-      setAiNotice(
+      setStepsNotice(
         addedCount > 0
           ? `Added ${addedCount} suggested ${addedCount === 1 ? 'step' : 'steps'}.`
           : 'Suggested steps are already in your checklist.'
       );
     } catch (err) {
       setAiError(err.message || 'Could not suggest steps right now. Please try again.');
+    } finally {
+      setAiAction(null);
+    }
+  };
+
+  const handleAutoFillAll = async () => {
+    if (form.title.trim().length < 2) {
+      setAiError('Enter a task title (at least 2 characters) to auto-fill.');
+      return;
+    }
+
+    setAiError('');
+    setDescNotice('');
+    setStepsNotice('');
+    setAiAction('all');
+    try {
+      const [descRes, stepsRes] = await Promise.all([
+        aiApi.generateDescription({
+          title: form.title.trim(),
+          categoryName: selectedCategoryName || undefined,
+          ...(priorityTouched ? { priority: form.priority } : {}),
+        }),
+        aiApi.breakdown({
+          title: form.title.trim(),
+          description: form.description.trim(),
+          maxSteps: 5,
+        }),
+      ]);
+
+      const { merged, addedCount } = mergeUniqueSteps(form.steps, stepsRes.steps || []);
+      setForm((prev) => ({
+        ...prev,
+        description: descRes.description || prev.description,
+        priority:
+          !priorityTouched && descRes.suggestedPriority ? descRes.suggestedPriority : prev.priority,
+        steps: merged,
+        aiAssisted: true,
+      }));
+      setDescNotice(
+        descRes.estimatedMinutes
+          ? `Description drafted (~${descRes.estimatedMinutes} min estimated).`
+          : 'Description drafted.'
+      );
+      setStepsNotice(
+        addedCount > 0
+          ? `Added ${addedCount} suggested ${addedCount === 1 ? 'step' : 'steps'}.`
+          : 'Suggested steps are already in your checklist.'
+      );
+    } catch (err) {
+      setAiError(err.message || 'Could not auto-fill plan right now. Please try again.');
     } finally {
       setAiAction(null);
     }
@@ -209,13 +262,31 @@ export const TaskFormModal = ({
         </>
       }
     >
-      <form id="task-form" onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.95rem' }}>
+      <form id="task-form" onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
         {error && <Alert variant="error" message={error} onDismiss={() => setError('')} />}
 
         <div className="field">
-          <label className="field-label" htmlFor="task-title">
-            Task Title *
-          </label>
+          <div className="field-header-row">
+            <label className="field-label" htmlFor="task-title">
+              Task Title *
+            </label>
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={handleAutoFillAll}
+              disabled={aiAction !== null}
+              title="Draft description, priority, and steps in one click"
+            >
+              {aiAction === 'all' ? (
+                <Spinner size={13} label="Planning..." />
+              ) : (
+                <>
+                  <Sparkles size={13} />
+                  <span>Auto-fill plan</span>
+                </>
+              )}
+            </button>
+          </div>
           <input
             id="task-title"
             name="title"
@@ -255,14 +326,14 @@ export const TaskFormModal = ({
           <textarea
             id="task-description"
             name="description"
-            className="textarea"
+            className="textarea textarea-compact"
             value={form.description}
             onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             placeholder="Add notes, links, or details..."
             maxLength={4000}
           />
-          {aiNotice && (
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{aiNotice}</div>
+          {descNotice && (
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{descNotice}</div>
           )}
         </div>
 
@@ -390,8 +461,12 @@ export const TaskFormModal = ({
             </button>
           </div>
 
+          {stepsNotice && (
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{stepsNotice}</div>
+          )}
+
           {form.steps.length > 0 && (
-            <div className="steps-list" style={{ marginTop: '0.45rem' }}>
+            <div className="steps-list" style={{ marginTop: '0.35rem' }}>
               {form.steps.map((step, index) => (
                 <div key={index} className="step-row">
                   <input

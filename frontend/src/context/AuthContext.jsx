@@ -1,6 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authApi } from '../api/auth.api.js';
-import { getStoredToken, registerUnauthorizedHandler, setStoredToken } from '../api/client.js';
+import {
+  getStoredToken,
+  registerUnauthorizedHandler,
+  setStoredEmail,
+  setStoredToken,
+} from '../api/client.js';
 
 const AuthContext = createContext(null);
 
@@ -47,6 +52,7 @@ export const AuthProvider = ({ children }) => {
   const login = useCallback(async (credentials) => {
     const data = await authApi.login(credentials);
     setStoredToken(data.token);
+    setStoredEmail(data.user?.email || credentials.email);
     setUser(data.user);
     return data.user;
   }, []);
@@ -54,6 +60,7 @@ export const AuthProvider = ({ children }) => {
   const register = useCallback(async (payload) => {
     const data = await authApi.register(payload);
     setStoredToken(data.token);
+    setStoredEmail(data.user?.email || payload.email);
     setUser(data.user);
     return data.user;
   }, []);

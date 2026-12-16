@@ -187,6 +187,10 @@ button {
   min-height: 105px;
 }
 
+.textarea-compact {
+  min-height: 82px;
+}
+
 .field-error {
   font-size: 0.78rem;
   color: var(--danger);
@@ -900,7 +904,26 @@ button {
   min-width: 0;
 }
 
-/* Toolbar & Task List */
+/* Toolbar, Quick Add & Task List */
+.quick-add-card {
+  padding: 0.85rem 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+
+.quick-add-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.quick-add-input {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
 .toolbar-card {
   padding: 0.9rem 1rem;
   display: grid;
@@ -1069,7 +1092,7 @@ button {
 
 .modal-dialog {
   width: 100%;
-  max-width: 640px;
+  max-width: 680px;
   max-height: calc(100vh - 2rem);
   display: flex;
   flex-direction: column;

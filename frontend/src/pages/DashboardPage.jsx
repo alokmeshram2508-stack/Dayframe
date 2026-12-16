@@ -10,6 +10,7 @@ import { Sidebar } from '../components/layout/Sidebar.jsx';
 import { CategoryManagerModal } from '../components/tasks/CategoryManagerModal.jsx';
 import { TaskDetailModal } from '../components/tasks/TaskDetailModal.jsx';
 import { TaskFormModal } from '../components/tasks/TaskFormModal.jsx';
+import { QuickAddTask } from '../components/tasks/QuickAddTask.jsx';
 import { TaskList } from '../components/tasks/TaskList.jsx';
 import { TaskToolbar } from '../components/tasks/TaskToolbar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -65,6 +66,13 @@ export const DashboardPage = () => {
       await taskApi.create(payload);
       pushToast('Task created.', 'success');
     }
+    await refreshWorkspace();
+    fetchDailyBrief();
+  };
+
+  const handleQuickCreateTask = async (payload) => {
+    await taskApi.create(payload);
+    pushToast('Task added.', 'success');
     await refreshWorkspace();
     fetchDailyBrief();
   };
@@ -171,6 +179,8 @@ export const DashboardPage = () => {
               onSelectTaskId={handleOpenTaskById}
             />
           </div>
+
+          <QuickAddTask categories={categories} onCreateTask={handleQuickCreateTask} />
 
           <TaskToolbar
             filters={filters}

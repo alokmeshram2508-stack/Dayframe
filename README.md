@@ -88,7 +88,7 @@ A full-stack, responsive task and productivity management web application built 
 | --- | --- | --- |
 | `name` | `String` | Required, trimmed, 2–80 chars |
 | `email` | `String` | Required, unique, lowercase, trimmed, email format |
-| `password` | `String` | Required, min 8 chars, `select: false`, hashed via `bcryptjs` pre-save hook |
+| `password` | `String` | Required, min 6 chars, `select: false`, hashed via `bcryptjs` pre-save hook |
 | `role` | `String` | Enum: `'user' \| 'admin'`, default `'user'` |
 | `createdAt`, `updatedAt` | `Date` | Mongoose timestamps |
 

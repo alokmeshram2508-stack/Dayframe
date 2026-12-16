@@ -1,13 +1,36 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const backendRoot = path.resolve(__dirname, '../..');
+
 let memoryServerInstance = null;
+let persistentFallbackActive = false;
+
+const flushWiredTiger = () => {
+  if (!persistentFallbackActive || mongoose.connection.readyState !== 1) return;
+  mongoose.connection.db
+    ?.admin()
+    .command({ fsync: 1 })
+    .catch(() => {});
+};
+
+// Ensure local dev writes flush to disk so accounts and tasks survive node --watch / restarts.
+mongoose.plugin((schema) => {
+  schema.post(['save', 'insertMany', 'findOneAndUpdate', 'findOneAndDelete', 'updateMany', 'deleteMany'], () => {
+    flushWiredTiger();
+  });
+});
 
 /**
- * Connects Mongoose to the configured MongoDB URI, with optional in-memory fallback in dev/test.
+ * Connects Mongoose to the configured MongoDB URI, with optional persistent local fallback in dev.
  * @param {{ mongodbUri: string, allowMemoryFallback: boolean, nodeEnv: string }} config
  * @returns {Promise<{ mode: 'external' | 'memory', uri: string }>}
  */
-export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv }) => {
+export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv, devDbPath }) => {
   if (mongoose.connection.readyState === 1) {
     return {
       mode: memoryServerInstance ? 'memory' : 'external',
@@ -28,7 +51,7 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
         throw error;
       }
       console.warn(
-        `[db] Could not reach MONGODB_URI (${error.message}). Falling back to mongodb-memory-server for ${nodeEnv} mode.`
+        `[db] Could not reach MONGODB_URI (${error.message}). Falling back to local persistent MongoDB storage in backend/.mongodb-data for ${nodeEnv} mode.`
       );
     }
   }
@@ -38,22 +61,68 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
   }
 
   const { MongoMemoryServer } = await import('mongodb-memory-server');
-  memoryServerInstance = await MongoMemoryServer.create();
+  const shouldPersistDevData = nodeEnv !== 'test' && mongodbUri !== 'memory';
+
+  if (shouldPersistDevData) {
+    const resolvedDbPath = devDbPath || path.join(backendRoot, '.mongodb-data');
+    fs.mkdirSync(resolvedDbPath, { recursive: true });
+    persistentFallbackActive = true;
+
+    const createPersistent = () =>
+      MongoMemoryServer.create({
+        instance: {
+          dbPath: resolvedDbPath,
+          storageEngine: 'wiredTiger',
+        },
+      });
+
+    // Wait briefly if a previous node --watch instance's mongod is still releasing mongod.lock
+    const retryDelays = [800, 1200, 1500];
+    let lastError;
+    for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+      try {
+        memoryServerInstance = await createPersistent();
+        lastError = null;
+        break;
+      } catch (err) {
+        lastError = err;
+        if (attempt < retryDelays.length) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
+        }
+      }
+    }
+
+    if (!memoryServerInstance) {
+      console.warn(
+        `[db] Could not acquire persistent dev DB (${lastError?.message}). Falling back to temporary in-memory MongoDB.`
+      );
+      persistentFallbackActive = false;
+      memoryServerInstance = await MongoMemoryServer.create();
+    }
+  } else {
+    persistentFallbackActive = false;
+    memoryServerInstance = await MongoMemoryServer.create();
+  }
+
   const memoryUri = memoryServerInstance.getUri('dayframe');
   await mongoose.connect(memoryUri);
   return { mode: 'memory', uri: memoryUri };
 };
 
 /**
- * Gracefully disconnects Mongoose and stops any in-memory MongoDB server instance.
+ * Gracefully flushes, disconnects Mongoose, and stops any local MongoDB server instance.
  * @returns {Promise<void>}
  */
 export const disconnectDatabase = async () => {
+  if (persistentFallbackActive && mongoose.connection.readyState === 1) {
+    await mongoose.connection.db?.admin().command({ fsync: 1 }).catch(() => {});
+  }
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }
   if (memoryServerInstance) {
-    await memoryServerInstance.stop();
+    await memoryServerInstance.stop({ doCleanup: !persistentFallbackActive });
     memoryServerInstance = null;
+    persistentFallbackActive = false;
   }
 };
