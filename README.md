@@ -253,11 +253,23 @@ npm run build
 
 ---
 
-## All-in-One Deployment (Single Server + Single URL)
+## Deploying on Vercel
 
-In production, Express automatically serves `frontend/dist` alongside `/api/*` when `frontend/dist/index.html` is built (`SERVE_FRONTEND=true` by default), so you can deploy **both frontend and backend as a single service** with zero CORS or `VITE_API_URL` setup:
+This repository includes ready-to-use Vercel configuration files for deploying both `backend/` and `frontend/` as separate Vercel projects from the same GitHub repository:
 
-- **Build Command:** `npm run build:all`
-- **Start Command:** `npm start`
-- **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, plus optional `AI_PROVIDER` / `AI_API_KEY`.
-- **Docker:** A multi-stage [Dockerfile](Dockerfile) is also included at the repository root.
+### 1. Database (MongoDB Atlas)
+Create a free cluster on MongoDB Atlas, allow network access (`0.0.0.0/0` for serverless hosting), and copy your `mongodb+srv://...` connection string.
+
+### 2. Deploy Backend (`Root Directory: backend`)
+- Uses `backend/vercel.json` and `backend/api/index.js`.
+- Set Environment Variables in Vercel:
+  - `NODE_ENV=production`
+  - `MONGODB_URI=<your-mongodb-atlas-uri>`
+  - `JWT_SECRET=<random-secret-at-least-16-chars>`
+  - `CLIENT_URL=<your-frontend-vercel-url>` (add after deploying the frontend, then redeploy)
+  - Optional AI: `AI_PROVIDER=gemini` (or `openai`) and `AI_API_KEY=<your-key>`
+
+### 3. Deploy Frontend (`Root Directory: frontend`)
+- Uses `frontend/vercel.json` for React Router SPA rewrites (Framework Preset: **Vite**).
+- Set Environment Variable in Vercel:
+  - `VITE_API_URL=https://<your-backend-vercel-domain>/api`

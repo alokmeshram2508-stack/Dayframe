@@ -9,6 +9,7 @@ const backendRoot = path.resolve(__dirname, '../..');
 
 let memoryServerInstance = null;
 let persistentFallbackActive = false;
+let pendingConnectionPromise = null;
 
 const flushWiredTiger = () => {
   if (!persistentFallbackActive || mongoose.connection.readyState !== 1) return;
@@ -38,75 +39,87 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
     };
   }
 
-  const shouldUseMemoryDirectly = mongodbUri === 'memory' || (!mongodbUri && allowMemoryFallback);
+  if (pendingConnectionPromise) {
+    return pendingConnectionPromise;
+  }
 
-  if (!shouldUseMemoryDirectly && mongodbUri) {
+  pendingConnectionPromise = (async () => {
     try {
-      await mongoose.connect(mongodbUri, {
-        serverSelectionTimeoutMS: 4000,
-      });
-      return { mode: 'external', uri: mongodbUri };
-    } catch (error) {
-      if (!allowMemoryFallback || nodeEnv === 'production') {
-        throw error;
-      }
-      console.warn(
-        `[db] Could not reach MONGODB_URI (${error.message}). Falling back to local persistent MongoDB storage in backend/.mongodb-data for ${nodeEnv} mode.`
-      );
-    }
-  }
+      const shouldUseMemoryDirectly = mongodbUri === 'memory' || (!mongodbUri && allowMemoryFallback);
 
-  if (!allowMemoryFallback && nodeEnv !== 'test') {
-    throw new Error('Database connection failed and in-memory fallback is disabled.');
-  }
-
-  const { MongoMemoryServer } = await import('mongodb-memory-server');
-  const shouldPersistDevData = nodeEnv !== 'test' && mongodbUri !== 'memory';
-
-  if (shouldPersistDevData) {
-    const resolvedDbPath = devDbPath || path.join(backendRoot, '.mongodb-data');
-    fs.mkdirSync(resolvedDbPath, { recursive: true });
-    persistentFallbackActive = true;
-
-    const createPersistent = () =>
-      MongoMemoryServer.create({
-        instance: {
-          dbPath: resolvedDbPath,
-          storageEngine: 'wiredTiger',
-        },
-      });
-
-    // Wait briefly if a previous node --watch instance's mongod is still releasing mongod.lock
-    const retryDelays = [800, 1200, 1500];
-    let lastError;
-    for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
-      try {
-        memoryServerInstance = await createPersistent();
-        lastError = null;
-        break;
-      } catch (err) {
-        lastError = err;
-        if (attempt < retryDelays.length) {
-          await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
+      if (!shouldUseMemoryDirectly && mongodbUri) {
+        try {
+          await mongoose.connect(mongodbUri, {
+            serverSelectionTimeoutMS: 4000,
+          });
+          return { mode: 'external', uri: mongodbUri };
+        } catch (error) {
+          if (!allowMemoryFallback || nodeEnv === 'production') {
+            throw error;
+          }
+          console.warn(
+            `[db] Could not reach MONGODB_URI (${error.message}). Falling back to local persistent MongoDB storage in backend/.mongodb-data for ${nodeEnv} mode.`
+          );
         }
       }
-    }
 
-    if (!memoryServerInstance) {
-      console.warn(
-        `[db] Could not acquire persistent dev DB (${lastError?.message}). Falling back to temporary in-memory MongoDB.`
-      );
-      persistentFallbackActive = false;
-      memoryServerInstance = await MongoMemoryServer.create();
-    }
-  } else {
-    persistentFallbackActive = false;
-    memoryServerInstance = await MongoMemoryServer.create();
-  }
+      if (!allowMemoryFallback && nodeEnv !== 'test') {
+        throw new Error('Database connection failed and in-memory fallback is disabled.');
+      }
 
-  const memoryUri = memoryServerInstance.getUri('dayframe');
-  await mongoose.connect(memoryUri);
-  return { mode: 'memory', uri: memoryUri };
+      const { MongoMemoryServer } = await import('mongodb-memory-server');
+      const shouldPersistDevData = nodeEnv !== 'test' && mongodbUri !== 'memory';
+
+      if (shouldPersistDevData) {
+        const resolvedDbPath = devDbPath || path.join(backendRoot, '.mongodb-data');
+        fs.mkdirSync(resolvedDbPath, { recursive: true });
+        persistentFallbackActive = true;
+
+        const createPersistent = () =>
+          MongoMemoryServer.create({
+            instance: {
+              dbPath: resolvedDbPath,
+              storageEngine: 'wiredTiger',
+            },
+          });
+
+        // Wait briefly if a previous node --watch instance's mongod is still releasing mongod.lock
+        const retryDelays = [800, 1200, 1500];
+        let lastError;
+        for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+          try {
+            memoryServerInstance = await createPersistent();
+            lastError = null;
+            break;
+          } catch (err) {
+            lastError = err;
+            if (attempt < retryDelays.length) {
+              await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
+            }
+          }
+        }
+
+        if (!memoryServerInstance) {
+          console.warn(
+            `[db] Could not acquire persistent dev DB (${lastError?.message}). Falling back to temporary in-memory MongoDB.`
+          );
+          persistentFallbackActive = false;
+          memoryServerInstance = await MongoMemoryServer.create();
+        }
+      } else {
+        persistentFallbackActive = false;
+        memoryServerInstance = await MongoMemoryServer.create();
+      }
+
+      const memoryUri = memoryServerInstance.getUri('dayframe');
+      await mongoose.connect(memoryUri);
+      return { mode: 'memory', uri: memoryUri };
+    } finally {
+      pendingConnectionPromise = null;
+    }
+  })();
+
+  return pendingConnectionPromise;
 };
 
 /**

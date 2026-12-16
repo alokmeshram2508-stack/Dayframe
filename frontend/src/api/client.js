@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').trim().replace(/\/+$/, '') || '/api';
 
 const TOKEN_STORAGE_KEY = 'dayframe_auth_token';
 const LAST_EMAIL_STORAGE_KEY = 'dayframe_last_email';

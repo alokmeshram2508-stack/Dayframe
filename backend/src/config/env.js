@@ -66,7 +66,6 @@ export const loadEnv = () => {
     nodeEnv,
     port: parsePort(process.env.PORT, 5000),
     clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').trim(),
-    serveFrontend: parseBoolean(process.env.SERVE_FRONTEND, true),
     mongodbUri,
     allowMemoryFallback,
     jwtSecret,
