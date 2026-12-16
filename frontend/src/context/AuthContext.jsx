@@ -35,8 +35,25 @@ export const AuthProvider = ({ children }) => {
       try {
         const data = await authApi.me();
         if (active) setUser(data.user);
-      } catch {
-        setStoredToken(null);
+      } catch (err) {
+        if (!err?.status || err.status >= 500) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          if (!active) return;
+          try {
+            const retryData = await authApi.me();
+            if (active) setUser(retryData.user);
+            return;
+          } catch (retryErr) {
+            if (retryErr?.status === 401 || retryErr?.status === 403) {
+              setStoredToken(null);
+            }
+            if (active) setUser(null);
+            return;
+          }
+        }
+        if (err?.status === 401 || err?.status === 403) {
+          setStoredToken(null);
+        }
         if (active) setUser(null);
       } finally {
         if (active) setInitializing(false);

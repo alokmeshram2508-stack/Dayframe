@@ -17,8 +17,9 @@ const defaultFrontendDist = path.resolve(__dirname, '../../../frontend/dist');
 /**
  * Builds and configures the Express application with injected runtime config.
  * @param {ReturnType<import('./config/env.js').loadEnv>} config
+ * @param {{ waitForDb?: () => Promise<unknown> }} [options]
  */
-export const createApp = (config) => {
+export const createApp = (config, options = {}) => {
   const app = express();
   app.set('trust proxy', 1);
 
@@ -52,6 +53,17 @@ export const createApp = (config) => {
       },
     });
     app.use('/api/auth', authLimiter);
+  }
+
+  if (typeof options.waitForDb === 'function') {
+    app.use('/api', async (_req, _res, next) => {
+      try {
+        await options.waitForDb();
+        next();
+      } catch (err) {
+        next(err);
+      }
+    });
   }
 
   app.use('/api', createApiRouter(config, authMiddleware));
