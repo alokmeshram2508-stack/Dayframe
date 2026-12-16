@@ -250,3 +250,14 @@ npm run dev
 npm test
 npm run build
 ```
+
+---
+
+## All-in-One Deployment (Single Server + Single URL)
+
+In production, Express automatically serves `frontend/dist` alongside `/api/*` when `frontend/dist/index.html` is built (`SERVE_FRONTEND=true` by default), so you can deploy **both frontend and backend as a single service** with zero CORS or `VITE_API_URL` setup:
+
+- **Build Command:** `npm run build:all`
+- **Start Command:** `npm start`
+- **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, plus optional `AI_PROVIDER` / `AI_API_KEY`.
+- **Docker:** A multi-stage [Dockerfile](Dockerfile) is also included at the repository root.
