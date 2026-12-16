@@ -1,8 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Calendar, ListChecks, Pencil, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  ListChecks,
+  Pencil,
+  Play,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
 import { aiApi } from '../../api/ai.api.js';
 import { getDueDateMeta } from '../../utils/date.js';
-import { PRIORITY_META, STATUS_META } from '../../utils/taskHelpers.js';
+import {
+  computeStatusTransitionPayload,
+  computeStepUpdatePayload,
+  getStepProgress,
+  PRIORITY_META,
+  STATUS_META,
+} from '../../utils/taskHelpers.js';
 import { Alert } from '../common/Alert.jsx';
 import { Modal } from '../common/Modal.jsx';
 import { Spinner } from '../common/Spinner.jsx';
@@ -35,23 +52,26 @@ export const TaskDetailModal = ({
   const priorityMeta = PRIORITY_META[task.priority] || PRIORITY_META.medium;
   const statusMeta = STATUS_META[task.status] || STATUS_META.todo;
   const dueMeta = getDueDateMeta(task.dueDate, task.status);
+  const { total: totalSteps, completed: completedSteps, percent: stepPercent } = getStepProgress(
+    task.steps
+  );
 
   const handleStatusChange = async (nextStatus) => {
     setUpdating(true);
     try {
-      await onUpdateTask(task.id, { status: nextStatus });
+      await onUpdateTask(task.id, computeStatusTransitionPayload(task, nextStatus));
     } finally {
       setUpdating(false);
     }
   };
 
   const handleStepToggle = async (index) => {
-    const updatedSteps = (task.steps || []).map((step, idx) =>
+    const nextSteps = (task.steps || []).map((step, idx) =>
       idx === index
         ? { text: step.text, completed: !step.completed }
         : { text: step.text, completed: step.completed }
     );
-    await onUpdateTask(task.id, { steps: updatedSteps });
+    await onUpdateTask(task.id, computeStepUpdatePayload(task, nextSteps));
   };
 
   const handleQuickAddStep = async (e) => {
@@ -62,9 +82,8 @@ export const TaskDetailModal = ({
       text: s.text,
       completed: Boolean(s.completed),
     }));
-    await onUpdateTask(task.id, {
-      steps: [...existing, { text: trimmed, completed: false }].slice(0, 30),
-    });
+    const nextSteps = [...existing, { text: trimmed, completed: false }].slice(0, 30);
+    await onUpdateTask(task.id, computeStepUpdatePayload(task, nextSteps));
     setQuickStep('');
   };
 
@@ -117,11 +136,14 @@ export const TaskDetailModal = ({
         return;
       }
 
+      const nextSteps = [...existing, ...uniqueIncoming].slice(0, 30);
       await onUpdateTask(task.id, {
-        steps: [...existing, ...uniqueIncoming].slice(0, 30),
+        ...computeStepUpdatePayload(task, nextSteps),
         aiAssisted: true,
       });
-      setAiNotice(`Added ${uniqueIncoming.length} suggested ${uniqueIncoming.length === 1 ? 'step' : 'steps'}.`);
+      setAiNotice(
+        `Added ${uniqueIncoming.length} suggested ${uniqueIncoming.length === 1 ? 'step' : 'steps'}.`
+      );
     } catch (err) {
       setAiError(err.message || 'Could not suggest action steps.');
     } finally {
@@ -181,16 +203,48 @@ export const TaskDetailModal = ({
         )}
       </div>
 
-      <div className="field">
-        <label className="field-label" htmlFor="detail-status-select">
-          Status
-        </label>
+      <div className="detail-workflow-bar">
+        {task.status === 'todo' && (
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            disabled={updating}
+            onClick={() => handleStatusChange('in_progress')}
+          >
+            <Play size={14} />
+            <span>Start Task</span>
+          </button>
+        )}
+        {task.status !== 'completed' ? (
+          <button
+            type="button"
+            className="btn btn-complete btn-sm"
+            disabled={updating}
+            onClick={() => handleStatusChange('completed')}
+          >
+            <CheckCircle2 size={14} />
+            <span>Complete Task</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={updating}
+            onClick={() => handleStatusChange(totalSteps > 0 ? 'in_progress' : 'todo')}
+          >
+            <RotateCcw size={14} />
+            <span>Reopen Task</span>
+          </button>
+        )}
+
         <select
           id="detail-status-select"
           name="status"
           className="select"
+          style={{ width: 'auto', marginLeft: 'auto' }}
           value={task.status}
           disabled={updating}
+          aria-label="Change task status"
           onChange={(e) => handleStatusChange(e.target.value)}
         >
           <option value="todo">To Do</option>
@@ -245,8 +299,8 @@ export const TaskDetailModal = ({
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <ListChecks size={15} />
-            Action Steps ({(task.steps || []).filter((s) => s.completed).length}/
-            {(task.steps || []).length})
+            Action Steps ({completedSteps}/{totalSteps})
+            {totalSteps > 0 && <span className="badge badge-accent">{stepPercent}%</span>}
           </span>
           <button
             type="button"
@@ -264,6 +318,15 @@ export const TaskDetailModal = ({
             )}
           </button>
         </div>
+
+        {totalSteps > 0 && (
+          <div className="progress-track">
+            <div
+              className="progress-fill"
+              style={{ width: `${stepPercent}%` }}
+            />
+          </div>
+        )}
 
         {aiError && <Alert variant="error" message={aiError} onDismiss={() => setAiError('')} />}
         {aiNotice && (
@@ -287,7 +350,7 @@ export const TaskDetailModal = ({
           </button>
         </form>
 
-        {(task.steps || []).length === 0 ? (
+        {totalSteps === 0 ? (
           <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
             No steps yet. Add one above or click &ldquo;Suggest steps&rdquo;.
           </p>

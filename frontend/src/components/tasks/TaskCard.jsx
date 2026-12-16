@@ -1,13 +1,40 @@
-import { Calendar, Check, ListChecks, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ListChecks,
+  Pencil,
+  Play,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { getDueDateMeta } from '../../utils/date.js';
-import { PRIORITY_META, STATUS_META } from '../../utils/taskHelpers.js';
+import { getStepProgress, PRIORITY_META, STATUS_META } from '../../utils/taskHelpers.js';
 
-export const TaskCard = ({ task, onToggleComplete, onView, onEdit, onDelete }) => {
+export const TaskCard = ({
+  task,
+  onStatusChange,
+  onToggleStep,
+  onView,
+  onEdit,
+  onDelete,
+}) => {
+  const [stepsExpanded, setStepsExpanded] = useState(false);
+
   const statusMeta = STATUS_META[task.status] || STATUS_META.todo;
   const priorityMeta = PRIORITY_META[task.priority] || PRIORITY_META.medium;
   const dueMeta = getDueDateMeta(task.dueDate, task.status);
-  const completedSteps = (task.steps || []).filter((s) => s.completed).length;
-  const totalSteps = (task.steps || []).length;
+  const { total: totalSteps, completed: completedSteps, percent: stepPercent } = getStepProgress(
+    task.steps
+  );
+
+  const handlePrimaryCircleClick = () => {
+    const nextStatus = task.status === 'completed' ? 'todo' : 'completed';
+    onStatusChange(task, nextStatus);
+  };
 
   return (
     <article className={`card task-card ${task.status === 'completed' ? 'is-completed' : ''}`}>
@@ -21,13 +48,13 @@ export const TaskCard = ({ task, onToggleComplete, onView, onEdit, onDelete }) =
                 ? 'in-progress'
                 : ''
           }`}
-          onClick={() => onToggleComplete(task)}
+          onClick={handlePrimaryCircleClick}
           aria-label={
             task.status === 'completed'
-              ? `Mark "${task.title}" as to do`
+              ? `Reopen "${task.title}"`
               : `Mark "${task.title}" as completed`
           }
-          title={task.status === 'completed' ? 'Mark as To Do' : 'Mark as Completed'}
+          title={task.status === 'completed' ? 'Reopen task' : 'Complete task'}
         >
           {task.status === 'completed' && <Check size={14} strokeWidth={3} />}
           {task.status === 'in_progress' && (
@@ -73,16 +100,90 @@ export const TaskCard = ({ task, onToggleComplete, onView, onEdit, onDelete }) =
             )}
 
             {totalSteps > 0 && (
-              <span className="badge badge-neutral">
+              <button
+                type="button"
+                className="badge badge-neutral step-toggle-pill"
+                onClick={() => setStepsExpanded((prev) => !prev)}
+                aria-expanded={stepsExpanded}
+                title="Show or hide checklist steps"
+              >
                 <ListChecks size={12} />
-                {completedSteps}/{totalSteps} steps
-              </span>
+                <span>
+                  {completedSteps}/{totalSteps} steps ({stepPercent}%)
+                </span>
+                {stepsExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+              </button>
             )}
           </div>
+
+          {totalSteps > 0 && (
+            <div className="task-inline-progress" aria-label={`Task progress ${stepPercent}%`}>
+              <div className="mini-track" style={{ flex: 1 }}>
+                <div
+                  className="mini-fill"
+                  style={{
+                    width: `${stepPercent}%`,
+                    backgroundColor:
+                      stepPercent === 100 ? 'var(--success)' : 'var(--accent)',
+                  }}
+                />
+              </div>
+              <span className="task-inline-pct">{stepPercent}%</span>
+            </div>
+          )}
+
+          {totalSteps > 0 && stepsExpanded && (
+            <div className="task-inline-steps">
+              {task.steps.map((step, index) => (
+                <label key={step.id || index} className="inline-step-item">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(step.completed)}
+                    onChange={() => onToggleStep(task, index)}
+                  />
+                  <span className={`step-text ${step.completed ? 'done' : ''}`}>{step.text}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
       <div className="task-actions">
+        {task.status === 'todo' && (
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={() => onStatusChange(task, 'in_progress')}
+            title="Start working on this task"
+          >
+            <Play size={13} />
+            <span>Start</span>
+          </button>
+        )}
+
+        {task.status !== 'completed' ? (
+          <button
+            type="button"
+            className="btn btn-complete btn-sm"
+            onClick={() => onStatusChange(task, 'completed')}
+            title="Mark task complete"
+          >
+            <CheckCircle2 size={14} />
+            <span>Complete</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => onStatusChange(task, totalSteps > 0 ? 'in_progress' : 'todo')}
+            title="Reopen task"
+          >
+            <RotateCcw size={13} />
+            <span>Reopen</span>
+          </button>
+        )}
+
         <button
           type="button"
           className="icon-btn"

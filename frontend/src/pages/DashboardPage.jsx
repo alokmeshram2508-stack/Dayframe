@@ -16,6 +16,7 @@ import { TaskToolbar } from '../components/tasks/TaskToolbar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useDashboardData } from '../hooks/useDashboardData.js';
+import { computeStatusTransitionPayload, computeStepUpdatePayload } from '../utils/taskHelpers.js';
 
 export const DashboardPage = () => {
   const { user, logout } = useAuth();
@@ -86,14 +87,41 @@ export const DashboardPage = () => {
     return data.task;
   };
 
-  const handleToggleComplete = async (task) => {
-    const nextStatus = task.status === 'completed' ? 'todo' : 'completed';
+  const handleStatusChange = async (task, nextStatus) => {
     try {
-      await handleUpdateTaskInline(task.id, { status: nextStatus });
-      pushToast(nextStatus === 'completed' ? 'Task completed!' : 'Task reopened.', 'success');
+      const payload = computeStatusTransitionPayload(task, nextStatus);
+      await handleUpdateTaskInline(task.id, payload);
+      const label =
+        nextStatus === 'completed'
+          ? 'Task completed!'
+          : nextStatus === 'in_progress'
+            ? 'Task started — moved to In Progress.'
+            : 'Task reopened.';
+      pushToast(label, 'success');
       fetchDailyBrief();
     } catch (err) {
       pushToast(err.message || 'Could not update task status.', 'error');
+    }
+  };
+
+  const handleToggleStepInline = async (task, stepIndex) => {
+    const nextSteps = (task.steps || []).map((step, idx) =>
+      idx === stepIndex
+        ? { text: step.text, completed: !step.completed }
+        : { text: step.text, completed: step.completed }
+    );
+    const payload = computeStepUpdatePayload(task, nextSteps);
+    try {
+      await handleUpdateTaskInline(task.id, payload);
+      if (payload.status === 'completed') {
+        pushToast('All steps checked — task completed!', 'success');
+        fetchDailyBrief();
+      } else if (payload.status === 'in_progress' && task.status === 'todo') {
+        pushToast('Started task — moved to In Progress.', 'info');
+        fetchDailyBrief();
+      }
+    } catch (err) {
+      pushToast(err.message || 'Could not update checklist step.', 'error');
     }
   };
 
@@ -167,7 +195,12 @@ export const DashboardPage = () => {
         />
 
         <main className="workspace-content">
-          <StatsOverview stats={stats} loading={statsLoading} />
+          <StatsOverview
+            stats={stats}
+            loading={statsLoading}
+            activeView={activeSidebarView}
+            onSelectView={selectSidebarView}
+          />
 
           <div className="insights-split">
             <ProgressBreakdown stats={stats} />
@@ -198,7 +231,8 @@ export const DashboardPage = () => {
             onRetry={fetchTasks}
             onResetFilters={resetFilters}
             onNewTask={openNewTaskModal}
-            onToggleComplete={handleToggleComplete}
+            onStatusChange={handleStatusChange}
+            onToggleStep={handleToggleStepInline}
             onView={(task) => setViewingTask(task)}
             onEdit={(task) => {
               setEditingTask(task);

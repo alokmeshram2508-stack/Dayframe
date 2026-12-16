@@ -93,6 +93,18 @@ button {
   border-color: var(--accent);
 }
 
+.btn-complete {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border-color: rgba(5, 150, 105, 0.22);
+}
+
+.btn-complete:hover:not(:disabled) {
+  background-color: var(--success);
+  color: #ffffff;
+  border-color: var(--success);
+}
+
 .btn-danger {
   background-color: var(--danger);
   color: #ffffff;
@@ -729,6 +741,23 @@ button {
   gap: 0.75rem;
 }
 
+.stat-card-btn {
+  width: 100%;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.stat-card-btn:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.stat-card-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
 .stat-label {
   font-size: 0.8rem;
   font-weight: 600;
@@ -800,6 +829,45 @@ button {
   border-radius: var(--radius-full);
   background: linear-gradient(90deg, var(--accent), #10b981);
   transition: width 0.35s ease;
+}
+
+.pipeline-track {
+  display: flex;
+  height: 10px;
+  width: 100%;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  gap: 2px;
+}
+
+.pipeline-seg {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.pipeline-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pipeline-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.pipeline-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 .breakdown-columns {
@@ -1073,8 +1141,70 @@ button {
 .task-actions {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.step-toggle-pill {
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.step-toggle-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.task-inline-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.2rem;
+  max-width: 340px;
+}
+
+.task-inline-pct {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-width: 2.3rem;
+}
+
+.task-inline-steps {
+  margin-top: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  display: grid;
+  gap: 0.4rem;
+}
+
+.inline-step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.inline-step-item input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.detail-workflow-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
 }
 
 /* Modal */

@@ -2,9 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { aiApi } from '../api/ai.api.js';
+import { ProgressBreakdown } from '../components/dashboard/ProgressBreakdown.jsx';
+import { StatsOverview } from '../components/dashboard/StatsOverview.jsx';
 import { QuickAddTask } from '../components/tasks/QuickAddTask.jsx';
+import { TaskCard } from '../components/tasks/TaskCard.jsx';
 import { TaskFormModal } from '../components/tasks/TaskFormModal.jsx';
 import { TaskList } from '../components/tasks/TaskList.jsx';
+import { computeStatusTransitionPayload, computeStepUpdatePayload } from '../utils/taskHelpers.js';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 
@@ -150,5 +154,93 @@ describe('Dayframe Frontend Components', () => {
 
     spyDesc.mockRestore();
     spyBreakdown.mockRestore();
+  });
+
+  it('provides one-click Start/Complete, inline checklist expansion, and auto-status step sync', () => {
+    const onStatusChange = vi.fn();
+    const onToggleStep = vi.fn();
+    const sampleTask = {
+      id: 't1',
+      title: 'Learn Java',
+      description: 'Practice core Java',
+      status: 'todo',
+      priority: 'high',
+      steps: [
+        { id: 's1', text: 'Step 1', completed: false },
+        { id: 's2', text: 'Step 2', completed: false },
+      ],
+    };
+
+    render(
+      <TaskCard
+        task={sampleTask}
+        onStatusChange={onStatusChange}
+        onToggleStep={onToggleStep}
+        onView={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^start$/i }));
+    expect(onStatusChange).toHaveBeenCalledWith(sampleTask, 'in_progress');
+
+    fireEvent.click(screen.getByRole('button', { name: /^complete$/i }));
+    expect(onStatusChange).toHaveBeenCalledWith(sampleTask, 'completed');
+
+    // Expand inline steps directly on card
+    fireEvent.click(screen.getByRole('button', { name: /0\/2 steps/i }));
+    fireEvent.click(screen.getByLabelText('Step 1'));
+    expect(onToggleStep).toHaveBeenCalledWith(sampleTask, 0);
+
+    // Verify auto-status sync helper: 1/2 -> in_progress, 2/2 -> completed, Complete -> syncs steps
+    const started = computeStepUpdatePayload(sampleTask, [
+      { text: 'Step 1', completed: true },
+      { text: 'Step 2', completed: false },
+    ]);
+    expect(started.status).toBe('in_progress');
+
+    const finished = computeStepUpdatePayload(
+      { ...sampleTask, status: 'in_progress' },
+      [
+        { text: 'Step 1', completed: true },
+        { text: 'Step 2', completed: true },
+      ]
+    );
+    expect(finished.status).toBe('completed');
+
+    const directComplete = computeStatusTransitionPayload(sampleTask, 'completed');
+    expect(directComplete.steps.every((s) => s.completed)).toBe(true);
+  });
+
+  it('filters board via clickable StatsOverview cards and renders workflow breakdown', () => {
+    const onSelectView = vi.fn();
+    const stats = {
+      summary: {
+        total: 4,
+        todo: 1,
+        inProgress: 2,
+        completed: 1,
+        overdue: 1,
+        dueSoon: 1,
+        completionRate: 25,
+        totalSteps: 4,
+        completedSteps: 2,
+      },
+      byPriority: [{ priority: 'high', total: 2, completed: 1 }],
+      byCategory: [{ categoryId: 'c1', name: 'Work', color: '#4f46e5', total: 4, completed: 1 }],
+    };
+
+    render(
+      <>
+        <StatsOverview stats={stats} loading={false} activeView="all" onSelectView={onSelectView} />
+        <ProgressBreakdown stats={stats} />
+      </>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /in progress/i }));
+    expect(onSelectView).toHaveBeenCalledWith('in_progress');
+    expect(screen.getByText(/1 done · 2 active · 1 to do/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 \/ 4 steps \(50%\)/i)).toBeInTheDocument();
   });
 });

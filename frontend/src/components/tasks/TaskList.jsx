@@ -11,7 +11,8 @@ export const TaskList = ({
   onRetry,
   onResetFilters,
   onNewTask,
-  onToggleComplete,
+  onStatusChange,
+  onToggleStep,
   onView,
   onEdit,
   onDelete,
@@ -69,7 +70,7 @@ export const TaskList = ({
       <EmptyState
         icon={ClipboardList}
         title="No tasks yet"
-        description="Add your first task with a priority, category, and deadline to get started."
+        description="Add a task above in one click, or open the full form to set a deadline and action steps."
         action={
           <button type="button" className="btn btn-primary" onClick={onNewTask}>
             <Plus size={16} />
@@ -86,7 +87,8 @@ export const TaskList = ({
         <TaskCard
           key={task.id}
           task={task}
-          onToggleComplete={onToggleComplete}
+          onStatusChange={onStatusChange}
+          onToggleStep={onToggleStep}
           onView={onView}
           onEdit={onEdit}
           onDelete={onDelete}

@@ -21,3 +21,51 @@ export const CATEGORY_COLORS = [
   '#16a34a',
   '#ea580c',
 ];
+
+/**
+ * Computes step completion stats for a task.
+ */
+export const getStepProgress = (steps = []) => {
+  const total = steps.length;
+  const completed = steps.filter((step) => step.completed).length;
+  const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+  return { total, completed, percent };
+};
+
+/**
+ * Returns a task PATCH payload with automatic status transitions when checklist steps are toggled.
+ */
+export const computeStepUpdatePayload = (task, nextSteps) => {
+  const normalized = nextSteps.map((step) => ({
+    text: step.text,
+    completed: Boolean(step.completed),
+  }));
+  const { total, completed } = getStepProgress(normalized);
+
+  let nextStatus = task.status;
+  if (total > 0 && completed === total) {
+    nextStatus = 'completed';
+  } else if (completed > 0 && task.status === 'todo') {
+    nextStatus = 'in_progress';
+  } else if (completed < total && task.status === 'completed') {
+    nextStatus = 'in_progress';
+  }
+
+  return nextStatus !== task.status
+    ? { steps: normalized, status: nextStatus }
+    : { steps: normalized };
+};
+
+/**
+ * Returns a task PATCH payload when changing status directly (syncing steps when completing).
+ */
+export const computeStatusTransitionPayload = (task, nextStatus) => {
+  const existingSteps = task.steps || [];
+  if (nextStatus === 'completed' && existingSteps.length > 0) {
+    return {
+      status: 'completed',
+      steps: existingSteps.map((step) => ({ text: step.text, completed: true })),
+    };
+  }
+  return { status: nextStatus };
+};
