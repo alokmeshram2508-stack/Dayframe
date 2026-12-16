@@ -13,7 +13,7 @@ const startServer = async () => {
         ? `${config.ai.provider} (live)`
         : 'mock (set AI_API_KEY in backend/.env for live AI)';
 
-    console.log(`[server] TaskFlow API listening on http://localhost:${config.port}`);
+    console.log(`[server] Dayframe API listening on http://localhost:${config.port}`);
     console.log(`[server] MongoDB connected (${dbInfo.mode} mode)`);
     console.log(`[server] AI provider: ${aiLabel}`);
   });

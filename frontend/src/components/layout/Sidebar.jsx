@@ -62,7 +62,7 @@ export const Sidebar = ({
               <div className="brand-mark">
                 <CheckSquare size={18} />
               </div>
-              <span>TaskFlow</span>
+              <span>Dayframe</span>
             </div>
             <button
               type="button"

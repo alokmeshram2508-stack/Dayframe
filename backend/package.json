@@ -1,9 +1,9 @@
 {
-  "name": "taskflow-backend",
+  "name": "dayframe-backend",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Express + MongoDB + AI REST API backend for TaskFlow",
+  "description": "Express + MongoDB + AI REST API backend for Dayframe",
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",

@@ -1,6 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
-const TOKEN_STORAGE_KEY = 'taskflow_auth_token';
+const TOKEN_STORAGE_KEY = 'dayframe_auth_token';
 
 const safeStorage = () => {
   try {

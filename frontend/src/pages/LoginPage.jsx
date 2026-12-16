@@ -96,7 +96,7 @@ export const LoginPage = () => {
           </form>
 
           <p className="auth-footer">
-            New to TaskFlow? <Link to="/register">Create an account</Link>
+            New to Dayframe? <Link to="/register">Create an account</Link>
           </p>
         </div>
       </main>

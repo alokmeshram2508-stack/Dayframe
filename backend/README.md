@@ -1,6 +1,6 @@
 # Backend (`backend/`)
 
-Node.js + Express + MongoDB REST API for TaskFlow.
+Node.js + Express + MongoDB REST API for Dayframe.
 
 ## Folder Map
 - `src/config/` — Environment validation (`env.js`) and MongoDB connection (`db.js`)

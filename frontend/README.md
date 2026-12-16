@@ -1,6 +1,6 @@
 # Frontend (`frontend/`)
 
-React + Vite single-page application for TaskFlow.
+React + Vite single-page application for Dayframe.
 
 ## Folder Map
 - `src/api/` — HTTP fetch client and endpoint wrappers (`auth`, `task`, `category`, `ai`)

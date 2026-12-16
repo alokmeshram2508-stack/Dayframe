@@ -39,7 +39,7 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
 
   const { MongoMemoryServer } = await import('mongodb-memory-server');
   memoryServerInstance = await MongoMemoryServer.create();
-  const memoryUri = memoryServerInstance.getUri('taskflow_ai');
+  const memoryUri = memoryServerInstance.getUri('dayframe');
   await mongoose.connect(memoryUri);
   return { mode: 'memory', uri: memoryUri };
 };

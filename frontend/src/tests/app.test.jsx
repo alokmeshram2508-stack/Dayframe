@@ -7,7 +7,7 @@ import { TaskList } from '../components/tasks/TaskList.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 
-describe('TaskFlow Frontend Components', () => {
+describe('Dayframe Frontend Components', () => {
   it('renders login page and navigates link to register', () => {
     render(
       <MemoryRouter>

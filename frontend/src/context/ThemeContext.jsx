@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
 const ThemeContext = createContext(null);
-const THEME_KEY = 'taskflow_theme';
+const THEME_KEY = 'dayframe_theme';
 
 const readTheme = () => {
   try {

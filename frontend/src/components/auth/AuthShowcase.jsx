@@ -6,7 +6,7 @@ export const AuthShowcase = () => (
       <div className="auth-brand-icon">
         <CheckSquare size={19} />
       </div>
-      <span>TaskFlow</span>
+      <span>Dayframe</span>
     </div>
 
     <div style={{ display: 'grid', gap: '1.75rem' }}>

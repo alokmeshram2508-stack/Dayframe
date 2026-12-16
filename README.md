@@ -1,4 +1,4 @@
-# TaskFlow — Task & Productivity Management System
+# Dayframe — Task & Productivity Management System
 
 A full-stack, responsive task and productivity management web application built with **React**, **Node.js / Express**, **MongoDB (Mongoose)**, and modular **AI Assistance** (Google Gemini, OpenAI, or a built-in Mock AI fallback).
 
@@ -122,7 +122,7 @@ Copy `backend/.env.example` to `backend/.env` and configure:
 | `PORT` | No | `5000` | Express API listening port |
 | `NODE_ENV` | No | `development` | `development`, `test`, or `production` |
 | `CLIENT_URL` | No | `http://localhost:5173` | Allowed CORS origin(s) |
-| `MONGODB_URI` | Yes (prod) | `mongodb://127.0.0.1:27017/taskflow_ai` | MongoDB / Atlas URI, or `memory` in dev |
+| `MONGODB_URI` | Yes (prod) | `mongodb://127.0.0.1:27017/dayframe` | MongoDB / Atlas URI, or `memory` in dev |
 | `ALLOW_MEMORY_DB_FALLBACK` | No | `false` | When `true` in non-production, falls back to `mongodb-memory-server` |
 | `JWT_SECRET` | **Yes** | — | Random secret string (minimum 16 characters) |
 | `JWT_EXPIRES_IN` | No | `7d` | JWT expiration duration |
