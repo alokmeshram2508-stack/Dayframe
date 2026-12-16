@@ -273,3 +273,14 @@ Create a free cluster on MongoDB Atlas, allow network access (`0.0.0.0/0` for se
 - Uses `frontend/vercel.json` for React Router SPA rewrites (Framework Preset: **Vite**).
 - Set Environment Variable in Vercel:
   - `VITE_API_URL=https://<your-backend-vercel-domain>/api`
+
+---
+
+## All-in-One Deployment (Single Server + Docker)
+
+In production, Express automatically serves `frontend/dist` alongside `/api/*` when `frontend/dist/index.html` is built (`SERVE_FRONTEND=true` by default), so you can deploy **both frontend and backend as a single service** (Render / Railway / VPS / Docker):
+
+- **Build Command:** `npm run build:all`
+- **Start Command:** `npm start`
+- **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, plus optional `AI_PROVIDER` / `AI_API_KEY`.
+- **Docker:** A multi-stage [Dockerfile](Dockerfile) is included at the repository root.

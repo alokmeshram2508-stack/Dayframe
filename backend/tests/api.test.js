@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
@@ -430,6 +433,29 @@ describe('AI Integration & Error Handling', () => {
         process.env.AI_PROVIDER = prevEnv.AI_PROVIDER;
         process.env.AI_API_KEY = prevEnv.AI_API_KEY;
         process.env.GEMINI_API_KEY = prevEnv.GEMINI_API_KEY;
+      }
+
+      // Verify single-server static frontend serving + API 404 isolation
+      const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'dayframe-dist-'));
+      fs.writeFileSync(
+        path.join(tmpDist, 'index.html'),
+        '<!doctype html><html><body>Dayframe SPA</body></html>'
+      );
+      try {
+        const singleServerApp = createApp({
+          ...testConfig,
+          serveFrontend: true,
+          frontendDistPath: tmpDist,
+        });
+        const spaRes = await request(singleServerApp).get('/dashboard');
+        assert.equal(spaRes.status, 200);
+        assert.match(spaRes.text, /Dayframe SPA/);
+
+        const apiMissingRes = await request(singleServerApp).get('/api/does-not-exist');
+        assert.equal(apiMissingRes.status, 404);
+        assert.equal(apiMissingRes.body.error.code, 'ROUTE_NOT_FOUND');
+      } finally {
+        fs.rmSync(tmpDist, { recursive: true, force: true });
       }
     } finally {
       globalThis.fetch = originalFetch;

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
@@ -6,6 +9,10 @@ import morgan from 'morgan';
 import { createAuthMiddleware } from './middleware/auth.middleware.js';
 import { createErrorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { createApiRouter } from './routes/index.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const defaultFrontendDist = path.resolve(__dirname, '../../../frontend/dist');
 
 /**
  * Builds and configures the Express application with injected runtime config.
@@ -48,8 +55,24 @@ export const createApp = (config) => {
   }
 
   app.use('/api', createApiRouter(config, authMiddleware));
+  app.use('/api', notFoundHandler);
 
-  app.use(notFoundHandler);
+  const distDir = config.frontendDistPath || defaultFrontendDist;
+  const distIndex = path.join(distDir, 'index.html');
+  const shouldServeFrontend =
+    config.serveFrontend !== false && config.nodeEnv !== 'test' && fs.existsSync(distIndex);
+  const forceServeForTest =
+    Boolean(config.frontendDistPath) && config.serveFrontend === true && fs.existsSync(distIndex);
+
+  if (shouldServeFrontend || forceServeForTest) {
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(distIndex);
+    });
+  } else {
+    app.use(notFoundHandler);
+  }
+
   app.use(createErrorHandler(config.nodeEnv));
 
   return app;
