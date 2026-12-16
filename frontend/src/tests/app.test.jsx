@@ -5,9 +5,11 @@ import { aiApi } from '../api/ai.api.js';
 import { ProgressBreakdown } from '../components/dashboard/ProgressBreakdown.jsx';
 import { StatsOverview } from '../components/dashboard/StatsOverview.jsx';
 import { QuickAddTask } from '../components/tasks/QuickAddTask.jsx';
+import { TaskBoard } from '../components/tasks/TaskBoard.jsx';
 import { TaskCard } from '../components/tasks/TaskCard.jsx';
 import { TaskFormModal } from '../components/tasks/TaskFormModal.jsx';
 import { TaskList } from '../components/tasks/TaskList.jsx';
+import { TaskToolbar } from '../components/tasks/TaskToolbar.jsx';
 import { computeStatusTransitionPayload, computeStepUpdatePayload } from '../utils/taskHelpers.js';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
@@ -242,5 +244,63 @@ describe('Dayframe Frontend Components', () => {
     expect(onSelectView).toHaveBeenCalledWith('in_progress');
     expect(screen.getByText(/1 done · 2 active · 1 to do/i)).toBeInTheDocument();
     expect(screen.getByText(/2 \/ 4 steps \(50%\)/i)).toBeInTheDocument();
+  });
+
+  it('groups tasks into Kanban columns, supports drag-drop move, and toggles Board/List mode', () => {
+    const onStatusChange = vi.fn();
+    const onNewTask = vi.fn();
+    const onChangeViewMode = vi.fn();
+
+    const boardTasks = [
+      { id: 't-1', title: 'Draft architecture doc', status: 'todo', priority: 'medium', steps: [] },
+      { id: 't-2', title: 'Build API auth', status: 'in_progress', priority: 'high', aiAssisted: true, steps: [] },
+      { id: 't-3', title: 'Setup MongoDB', status: 'completed', priority: 'low', steps: [] },
+    ];
+
+    render(
+      <>
+        <TaskToolbar
+          filters={{ search: '', status: 'all', priority: 'all', category: 'all', overdue: '', sortBy: 'createdAt', sortOrder: 'desc' }}
+          categories={[]}
+          hasActiveFilters={false}
+          onChangeFilter={vi.fn()}
+          onResetFilters={vi.fn()}
+          viewMode="board"
+          onChangeViewMode={onChangeViewMode}
+        />
+        <TaskBoard
+          tasks={boardTasks}
+          loading={false}
+          error=""
+          hasActiveFilters={false}
+          onRetry={vi.fn()}
+          onResetFilters={vi.fn()}
+          onNewTask={onNewTask}
+          onStatusChange={onStatusChange}
+          onToggleStep={vi.fn()}
+          onView={vi.fn()}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </>
+    );
+
+    expect(screen.getByLabelText('To Do column')).toHaveTextContent('Draft architecture doc');
+    expect(screen.getByLabelText('In Progress column')).toHaveTextContent('Build API auth');
+    expect(screen.getByLabelText('In Progress column')).toHaveTextContent('AI Plan');
+    expect(screen.getByLabelText('Completed column')).toHaveTextContent('Setup MongoDB');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add task to In Progress' }));
+    expect(onNewTask).toHaveBeenCalledWith('in_progress');
+
+    fireEvent.click(screen.getByRole('button', { name: /^list$/i }));
+    expect(onChangeViewMode).toHaveBeenCalledWith('list');
+
+    // Drag card from To Do column to Completed column
+    const draftCard = screen.getByText('Draft architecture doc').closest('article');
+    const completedCol = screen.getByLabelText('Completed column');
+    fireEvent.dragStart(draftCard, { dataTransfer: { setData: vi.fn(), getData: () => 't-1' } });
+    fireEvent.drop(completedCol, { dataTransfer: { getData: () => 't-1' } });
+    expect(onStatusChange).toHaveBeenCalledWith(boardTasks[0], 'completed');
   });
 });

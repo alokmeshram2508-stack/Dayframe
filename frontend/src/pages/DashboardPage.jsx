@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Kanban, LayoutList, Plus, Sparkles } from 'lucide-react';
 import { categoryApi } from '../api/category.api.js';
 import { taskApi } from '../api/task.api.js';
 import { ConfirmModal } from '../components/common/ConfirmModal.jsx';
@@ -8,15 +9,26 @@ import { StatsOverview } from '../components/dashboard/StatsOverview.jsx';
 import { Header } from '../components/layout/Header.jsx';
 import { Sidebar } from '../components/layout/Sidebar.jsx';
 import { CategoryManagerModal } from '../components/tasks/CategoryManagerModal.jsx';
+import { QuickAddTask } from '../components/tasks/QuickAddTask.jsx';
+import { TaskBoard } from '../components/tasks/TaskBoard.jsx';
 import { TaskDetailModal } from '../components/tasks/TaskDetailModal.jsx';
 import { TaskFormModal } from '../components/tasks/TaskFormModal.jsx';
-import { QuickAddTask } from '../components/tasks/QuickAddTask.jsx';
 import { TaskList } from '../components/tasks/TaskList.jsx';
 import { TaskToolbar } from '../components/tasks/TaskToolbar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useDashboardData } from '../hooks/useDashboardData.js';
+import { getTimeGreeting } from '../utils/date.js';
 import { computeStatusTransitionPayload, computeStepUpdatePayload } from '../utils/taskHelpers.js';
+
+const getInitialViewMode = () => {
+  try {
+    const saved = localStorage.getItem('dayframe_view_mode');
+    return saved === 'list' ? 'list' : 'board';
+  } catch {
+    return 'board';
+  }
+};
 
 export const DashboardPage = () => {
   const { user, logout } = useAuth();
@@ -47,15 +59,27 @@ export const DashboardPage = () => {
   } = useDashboardData();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [viewMode, setViewMode] = useState(getInitialViewMode);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [defaultNewStatus, setDefaultNewStatus] = useState('todo');
   const [viewingTask, setViewingTask] = useState(null);
   const [deletingTask, setDeletingTask] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
 
-  const openNewTaskModal = () => {
+  const handleChangeViewMode = (mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('dayframe_view_mode', mode);
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  };
+
+  const openNewTaskModal = (status = 'todo') => {
     setEditingTask(null);
+    setDefaultNewStatus(typeof status === 'string' ? status : 'todo');
     setTaskModalOpen(true);
   };
 
@@ -170,6 +194,18 @@ export const DashboardPage = () => {
     }
   };
 
+  const summary = stats?.summary || {
+    total: 0,
+    todo: 0,
+    inProgress: 0,
+    completed: 0,
+    overdue: 0,
+    completionRate: 0,
+    totalSteps: 0,
+    completedSteps: 0,
+  };
+  const firstName = user?.name?.split(' ')[0] || 'there';
+
   return (
     <div className="app-shell">
       <Sidebar
@@ -191,10 +227,58 @@ export const DashboardPage = () => {
           viewTitle={currentViewTitle}
           userName={user?.name}
           onOpenMenu={() => setSidebarOpen(true)}
-          onOpenNewTask={openNewTaskModal}
+          onOpenNewTask={() => openNewTaskModal('todo')}
         />
 
         <main className="workspace-content">
+          <section className="hero-banner" aria-label="Workspace overview">
+            <div className="hero-copy">
+              <span className="hero-eyebrow">
+                <Sparkles size={13} />
+                <span>Dayframe Workspace</span>
+              </span>
+              <h2>
+                {getTimeGreeting()}, {firstName}.{' '}
+                <span>
+                  {summary.total === 0
+                    ? 'Start your day with a clear plan.'
+                    : summary.inProgress > 0
+                      ? `You have ${summary.inProgress} active ${
+                          summary.inProgress === 1 ? 'task' : 'tasks'
+                        } in motion.`
+                      : `${summary.todo} ${
+                          summary.todo === 1 ? 'task' : 'tasks'
+                        } queued and ready to start.`}
+                </span>
+              </h2>
+              <p className="hero-sub">
+                Organize priorities across your Kanban board, break goals into AI action steps, and
+                track completion in real time.
+              </p>
+            </div>
+
+            <div className="hero-metrics">
+              <div className="hero-metric-pill">
+                <span className="hero-metric-label">Completion</span>
+                <strong className="hero-metric-val">{summary.completionRate}%</strong>
+              </div>
+              <div className="hero-metric-pill">
+                <span className="hero-metric-label">Steps Done</span>
+                <strong className="hero-metric-val">
+                  {summary.completedSteps}/{summary.totalSteps}
+                </strong>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary hero-cta"
+                onClick={() => openNewTaskModal('todo')}
+              >
+                <Plus size={16} />
+                <span>Create Task</span>
+              </button>
+            </div>
+          </section>
+
           <StatsOverview
             stats={stats}
             loading={statsLoading}
@@ -215,6 +299,41 @@ export const DashboardPage = () => {
 
           <QuickAddTask categories={categories} onCreateTask={handleQuickCreateTask} />
 
+          <div className="tasks-section-header">
+            <div className="tasks-heading-group">
+              <h2>
+                <span>{currentViewTitle}</span>
+                <span className="tasks-count-pill">{tasks.length}</span>
+              </h2>
+              <p className="section-sub">
+                {viewMode === 'board'
+                  ? 'Drag tasks between To Do, In Progress, and Completed — or use 1-click actions.'
+                  : 'Compact list view with inline step checklists and status actions.'}
+              </p>
+            </div>
+
+            <div className="view-toggle" role="group" aria-label="Task view mode">
+              <button
+                type="button"
+                className={`view-toggle-btn ${viewMode === 'board' ? 'active' : ''}`}
+                onClick={() => handleChangeViewMode('board')}
+                aria-pressed={viewMode === 'board'}
+              >
+                <Kanban size={15} />
+                <span>Board</span>
+              </button>
+              <button
+                type="button"
+                className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+                onClick={() => handleChangeViewMode('list')}
+                aria-pressed={viewMode === 'list'}
+              >
+                <LayoutList size={15} />
+                <span>List</span>
+              </button>
+            </div>
+          </div>
+
           <TaskToolbar
             filters={filters}
             categories={categories}
@@ -223,23 +342,43 @@ export const DashboardPage = () => {
             onResetFilters={resetFilters}
           />
 
-          <TaskList
-            tasks={tasks}
-            loading={tasksLoading}
-            error={tasksError}
-            hasActiveFilters={hasActiveFilters}
-            onRetry={fetchTasks}
-            onResetFilters={resetFilters}
-            onNewTask={openNewTaskModal}
-            onStatusChange={handleStatusChange}
-            onToggleStep={handleToggleStepInline}
-            onView={(task) => setViewingTask(task)}
-            onEdit={(task) => {
-              setEditingTask(task);
-              setTaskModalOpen(true);
-            }}
-            onDelete={(task) => setDeletingTask(task)}
-          />
+          {viewMode === 'board' ? (
+            <TaskBoard
+              tasks={tasks}
+              loading={tasksLoading}
+              error={tasksError}
+              hasActiveFilters={hasActiveFilters}
+              onRetry={fetchTasks}
+              onResetFilters={resetFilters}
+              onNewTask={(status) => openNewTaskModal(status)}
+              onStatusChange={handleStatusChange}
+              onToggleStep={handleToggleStepInline}
+              onView={(task) => setViewingTask(task)}
+              onEdit={(task) => {
+                setEditingTask(task);
+                setTaskModalOpen(true);
+              }}
+              onDelete={(task) => setDeletingTask(task)}
+            />
+          ) : (
+            <TaskList
+              tasks={tasks}
+              loading={tasksLoading}
+              error={tasksError}
+              hasActiveFilters={hasActiveFilters}
+              onRetry={fetchTasks}
+              onResetFilters={resetFilters}
+              onNewTask={() => openNewTaskModal('todo')}
+              onStatusChange={handleStatusChange}
+              onToggleStep={handleToggleStepInline}
+              onView={(task) => setViewingTask(task)}
+              onEdit={(task) => {
+                setEditingTask(task);
+                setTaskModalOpen(true);
+              }}
+              onDelete={(task) => setDeletingTask(task)}
+            />
+          )}
         </main>
       </div>
 
@@ -251,6 +390,7 @@ export const DashboardPage = () => {
         }}
         onSave={handleSaveTask}
         initialTask={editingTask}
+        defaultStatus={defaultNewStatus}
         categories={categories}
       />
 

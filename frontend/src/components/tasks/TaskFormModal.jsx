@@ -6,10 +6,10 @@ import { Alert } from '../common/Alert.jsx';
 import { Modal } from '../common/Modal.jsx';
 import { Spinner } from '../common/Spinner.jsx';
 
-const buildInitialState = (task) => ({
+const buildInitialState = (task, defaultStatus = 'todo') => ({
   title: task?.title || '',
   description: task?.description || '',
-  status: task?.status || 'todo',
+  status: task?.status || defaultStatus,
   priority: task?.priority || 'medium',
   dueDate: toDateInputValue(task?.dueDate),
   category: task?.category?.id || task?.category || '',
@@ -39,9 +39,10 @@ export const TaskFormModal = ({
   onClose,
   onSave,
   initialTask,
+  defaultStatus = 'todo',
   categories,
 }) => {
-  const [form, setForm] = useState(() => buildInitialState(initialTask));
+  const [form, setForm] = useState(() => buildInitialState(initialTask, defaultStatus));
   const [priorityTouched, setPriorityTouched] = useState(Boolean(initialTask));
   const [newStepText, setNewStepText] = useState('');
   const [saving, setSaving] = useState(false);
@@ -53,7 +54,7 @@ export const TaskFormModal = ({
 
   useEffect(() => {
     if (isOpen) {
-      setForm(buildInitialState(initialTask));
+      setForm(buildInitialState(initialTask, defaultStatus));
       setPriorityTouched(Boolean(initialTask));
       setNewStepText('');
       setError('');
@@ -62,7 +63,7 @@ export const TaskFormModal = ({
       setStepsNotice('');
       setAiAction(null);
     }
-  }, [isOpen, initialTask]);
+  }, [isOpen, initialTask, defaultStatus]);
 
   const selectedCategoryName =
     categories.find((c) => c.id === form.category)?.name || '';

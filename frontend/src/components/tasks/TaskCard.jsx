@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  GripVertical,
   ListChecks,
   Pencil,
   Play,
   RotateCcw,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { getDueDateMeta } from '../../utils/date.js';
@@ -16,6 +18,11 @@ import { getStepProgress, PRIORITY_META, STATUS_META } from '../../utils/taskHel
 
 export const TaskCard = ({
   task,
+  variant = 'list',
+  draggable = false,
+  isDragging = false,
+  onDragStart,
+  onDragEnd,
   onStatusChange,
   onToggleStep,
   onView,
@@ -39,11 +46,16 @@ export const TaskCard = ({
     onStatusChange(task, nextStatus);
   };
 
+  const isBoard = variant === 'board';
+
   return (
     <article
-      className={`card task-card priority-${task.priority || 'medium'} ${
-        task.status === 'completed' ? 'is-completed' : ''
-      }`}
+      className={`card task-card ${isBoard ? 'task-card-board' : ''} priority-${
+        task.priority || 'medium'
+      } ${task.status === 'completed' ? 'is-completed' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      draggable={draggable}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
     >
       <div className="task-card-main">
         <button
@@ -81,13 +93,25 @@ export const TaskCard = ({
             <button type="button" className="task-title-btn" onClick={() => onView(task)}>
               {task.title}
             </button>
+            {isBoard && draggable && (
+              <span className="kanban-drag-handle" aria-hidden="true" title="Drag to move column">
+                <GripVertical size={14} />
+              </span>
+            )}
           </div>
 
           {previewDescription && <p className="task-desc">{previewDescription}</p>}
 
           <div className="task-meta-row">
-            <span className={`badge ${statusMeta.badgeClass}`}>{statusMeta.label}</span>
+            {!isBoard && <span className={`badge ${statusMeta.badgeClass}`}>{statusMeta.label}</span>}
             <span className={`badge ${priorityMeta.badgeClass}`}>{priorityMeta.label}</span>
+
+            {task.aiAssisted && (
+              <span className="badge badge-ai" title="Planned with AI assistance">
+                <Sparkles size={11} />
+                AI Plan
+              </span>
+            )}
 
             {task.category && (
               <span className="badge badge-neutral">
@@ -127,11 +151,13 @@ export const TaskCard = ({
             <div className="task-inline-progress" aria-label={`Task progress ${stepPercent}%`}>
               <div className="mini-track" style={{ flex: 1 }}>
                 <div
-                  className="mini-fill"
+                  className="mini-fill mini-fill-gradient"
                   style={{
                     width: `${stepPercent}%`,
-                    backgroundColor:
-                      stepPercent === 100 ? 'var(--success)' : 'var(--accent)',
+                    background:
+                      stepPercent === 100
+                        ? 'var(--success)'
+                        : 'linear-gradient(90deg, var(--accent), #06b6d4)',
                   }}
                 />
               </div>
@@ -156,59 +182,63 @@ export const TaskCard = ({
         </div>
       </div>
 
-      <div className="task-actions">
-        {task.status === 'todo' && (
-          <button
-            type="button"
-            className="btn btn-soft btn-sm"
-            onClick={() => onStatusChange(task, 'in_progress')}
-            title="Start working on this task"
-          >
-            <Play size={13} />
-            <span>Start</span>
-          </button>
-        )}
+      <div className={`task-actions ${isBoard ? 'task-actions-board' : ''}`}>
+        <div className="task-actions-primary">
+          {task.status === 'todo' && (
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={() => onStatusChange(task, 'in_progress')}
+              title="Start working on this task"
+            >
+              <Play size={13} />
+              <span>Start</span>
+            </button>
+          )}
 
-        {task.status !== 'completed' ? (
-          <button
-            type="button"
-            className="btn btn-complete btn-sm"
-            onClick={() => onStatusChange(task, 'completed')}
-            title="Mark task complete"
-          >
-            <CheckCircle2 size={14} />
-            <span>Complete</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => onStatusChange(task, totalSteps > 0 ? 'in_progress' : 'todo')}
-            title="Reopen task"
-          >
-            <RotateCcw size={13} />
-            <span>Reopen</span>
-          </button>
-        )}
+          {task.status !== 'completed' ? (
+            <button
+              type="button"
+              className="btn btn-complete btn-sm"
+              onClick={() => onStatusChange(task, 'completed')}
+              title="Mark task complete"
+            >
+              <CheckCircle2 size={14} />
+              <span>Complete</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => onStatusChange(task, totalSteps > 0 ? 'in_progress' : 'todo')}
+              title="Reopen task"
+            >
+              <RotateCcw size={13} />
+              <span>Reopen</span>
+            </button>
+          )}
+        </div>
 
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onEdit(task)}
-          aria-label={`Edit ${task.title}`}
-          title="Edit task"
-        >
-          <Pencil size={15} />
-        </button>
-        <button
-          type="button"
-          className="icon-btn danger"
-          onClick={() => onDelete(task)}
-          aria-label={`Delete ${task.title}`}
-          title="Delete task"
-        >
-          <Trash2 size={15} />
-        </button>
+        <div className="task-actions-icons">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => onEdit(task)}
+            aria-label={`Edit ${task.title}`}
+            title="Edit task"
+          >
+            <Pencil size={15} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn danger"
+            onClick={() => onDelete(task)}
+            aria-label={`Delete ${task.title}`}
+            title="Delete task"
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
       </div>
     </article>
   );

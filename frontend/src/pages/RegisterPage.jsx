@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { CheckSquare, Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AuthShowcase } from '../components/auth/AuthShowcase.jsx';
 import { Alert } from '../components/common/Alert.jsx';
@@ -60,6 +60,12 @@ export const RegisterPage = () => {
       <AuthShowcase />
       <main className="auth-form-panel">
         <div className="card auth-card">
+          <div className="auth-mobile-brand">
+            <div className="brand-mark">
+              <CheckSquare size={17} />
+            </div>
+            <span>Dayframe</span>
+          </div>
           <div className="auth-card-header">
             <h2>Create your account</h2>
             <p>Set up your workspace in seconds and start organizing tasks.</p>

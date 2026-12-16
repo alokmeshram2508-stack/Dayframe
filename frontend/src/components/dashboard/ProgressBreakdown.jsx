@@ -1,10 +1,12 @@
+import { useId } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { PRIORITY_META } from '../../utils/taskHelpers.js';
 
-const RING_RADIUS = 22;
+const RING_RADIUS = 25;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export const ProgressBreakdown = ({ stats }) => {
+  const gradientId = useId();
   const summary = stats?.summary || {
     total: 0,
     todo: 0,
@@ -33,24 +35,32 @@ export const ProgressBreakdown = ({ stats }) => {
   return (
     <section className="card progress-card" aria-label="Progress and breakdown">
       <div className="section-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
           <div className="completion-ring-wrap" aria-hidden="true">
-            <svg width="56" height="56" viewBox="0 0 56 56">
+            <svg width="64" height="64" viewBox="0 0 64 64">
+              <defs>
+                <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#6366f1" />
+                  <stop offset="55%" stopColor="#06b6d4" />
+                  <stop offset="100%" stopColor="#10b981" />
+                </linearGradient>
+              </defs>
               <circle
                 className="ring-bg"
-                cx="28"
-                cy="28"
+                cx="32"
+                cy="32"
                 r={RING_RADIUS}
-                strokeWidth="5"
+                strokeWidth="5.5"
                 fill="none"
               />
               <circle
                 className="ring-fg"
-                cx="28"
-                cy="28"
+                cx="32"
+                cy="32"
                 r={RING_RADIUS}
-                strokeWidth="5"
+                strokeWidth="5.5"
                 fill="none"
+                stroke={`url(#${gradientId})`}
                 strokeDasharray={RING_CIRCUMFERENCE}
                 strokeDashoffset={ringOffset}
                 strokeLinecap="round"
@@ -71,7 +81,7 @@ export const ProgressBreakdown = ({ stats }) => {
         <span className="badge badge-accent">{summary.completionRate}% completed</span>
       </div>
 
-      <div style={{ display: 'grid', gap: '0.8rem' }}>
+      <div style={{ display: 'grid', gap: '0.85rem' }}>
         <div>
           <div className="mini-bar-meta" style={{ marginBottom: '0.35rem' }}>
             <span>Workflow status</span>
@@ -127,7 +137,10 @@ export const ProgressBreakdown = ({ stats }) => {
           <div className="mini-track">
             <div
               className="mini-fill"
-              style={{ width: `${stepRate}%`, backgroundColor: 'var(--accent)' }}
+              style={{
+                width: `${stepRate}%`,
+                background: 'linear-gradient(90deg, var(--accent), #06b6d4, var(--success))',
+              }}
             />
           </div>
         </div>
@@ -145,7 +158,10 @@ export const ProgressBreakdown = ({ stats }) => {
               return (
                 <div key={item.priority} className="mini-bar-row">
                   <div className="mini-bar-meta">
-                    <span>{meta?.label || item.priority}</span>
+                    <span className="mini-bar-label-dot">
+                      <i style={{ backgroundColor: meta?.color || 'var(--accent)' }} />
+                      {meta?.label || item.priority}
+                    </span>
                     <span>
                       {item.completed}/{item.total}
                     </span>
@@ -180,7 +196,10 @@ export const ProgressBreakdown = ({ stats }) => {
                 return (
                   <div key={cat.categoryId || 'uncategorized'} className="mini-bar-row">
                     <div className="mini-bar-meta">
-                      <span>{cat.name}</span>
+                      <span className="mini-bar-label-dot">
+                        <i style={{ backgroundColor: cat.color || 'var(--accent)' }} />
+                        {cat.name}
+                      </span>
                       <span>
                         {cat.completed}/{cat.total}
                       </span>

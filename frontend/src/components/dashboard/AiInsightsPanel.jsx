@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Compass, RefreshCw } from 'lucide-react';
+import { ArrowRight, RefreshCw, Sparkles } from 'lucide-react';
 import { PRIORITY_META } from '../../utils/taskHelpers.js';
 import { Alert } from '../common/Alert.jsx';
 import { Spinner } from '../common/Spinner.jsx';
@@ -21,14 +21,21 @@ export const AiInsightsPanel = ({
   return (
     <section className="card ai-panel" aria-label="Daily focus recommendations">
       <div className="section-header">
-        <div>
-          <h2>
-            <Compass size={17} color="var(--accent)" />
-            <span>Daily Focus</span>
-          </h2>
-          <p className="section-sub">Recommended priorities based on deadlines &amp; urgency</p>
+        <div className="ai-header-title">
+          <div className="ai-icon-badge" aria-hidden="true">
+            <Sparkles size={16} />
+          </div>
+          <div>
+            <h2>
+              <span>Daily Focus</span>
+            </h2>
+            <p className="section-sub">Recommended priorities based on deadlines &amp; urgency</p>
+          </div>
         </div>
-        <span className="badge badge-accent">Focus Brief</span>
+        <span className="badge badge-ai">
+          <span className="live-pulse-dot" aria-hidden="true" />
+          Focus Brief
+        </span>
       </div>
 
       <form className="ai-controls-row" onSubmit={handleSubmit}>
@@ -78,7 +85,7 @@ export const AiInsightsPanel = ({
         </div>
       ) : brief ? (
         <>
-          <div>
+          <div className="ai-brief-callout">
             <p className="ai-headline">{brief.headline}</p>
             <p className="ai-recommendation">{brief.focusRecommendation}</p>
           </div>

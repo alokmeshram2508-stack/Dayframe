@@ -1,8 +1,14 @@
 import { useState } from 'react';
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus, Sparkles, Wand2 } from 'lucide-react';
 import { aiApi } from '../../api/ai.api.js';
 import { Alert } from '../common/Alert.jsx';
 import { Spinner } from '../common/Spinner.jsx';
+
+const QUICK_PROMPTS = [
+  'Prepare sprint demo slides',
+  'Study system design basics',
+  'Review overdue invoices',
+];
 
 export const QuickAddTask = ({ categories, onCreateTask }) => {
   const [title, setTitle] = useState('');
@@ -83,6 +89,16 @@ export const QuickAddTask = ({ categories, onCreateTask }) => {
 
   return (
     <section className="card quick-add-card" aria-label="Quick add task">
+      <div className="quick-add-header">
+        <div className="quick-add-label">
+          <Wand2 size={14} />
+          <span>Quick Capture</span>
+        </div>
+        <span className="quick-add-hint">
+          Press Enter to add directly, or click <strong>Auto-plan</strong> for AI steps &amp; priority
+        </span>
+      </div>
+
       <form className="quick-add-row" onSubmit={handleQuickAdd}>
         <input
           id="quick-add-title"
@@ -148,7 +164,7 @@ export const QuickAddTask = ({ categories, onCreateTask }) => {
 
         <button
           type="button"
-          className="btn btn-soft"
+          className="btn btn-ai-plan"
           onClick={handleSmartAdd}
           disabled={submitting !== null || title.trim().length < 2}
           title="Auto-draft description and action steps, then add task"
@@ -163,6 +179,22 @@ export const QuickAddTask = ({ categories, onCreateTask }) => {
           )}
         </button>
       </form>
+
+      {!title && (
+        <div className="quick-chips-row">
+          <span className="quick-chips-label">Try:</span>
+          {QUICK_PROMPTS.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              className="quick-suggestion-chip"
+              onClick={() => setTitle(suggestion)}
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && <Alert variant="error" message={error} onDismiss={() => setError('')} />}
     </section>

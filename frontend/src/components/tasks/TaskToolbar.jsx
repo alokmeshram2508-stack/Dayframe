@@ -1,4 +1,4 @@
-import { ArrowUpDown, RotateCcw, Search } from 'lucide-react';
+import { ArrowUpDown, Kanban, LayoutList, RotateCcw, Search } from 'lucide-react';
 
 export const TaskToolbar = ({
   filters,
@@ -6,6 +6,8 @@ export const TaskToolbar = ({
   hasActiveFilters,
   onChangeFilter,
   onResetFilters,
+  viewMode = 'board',
+  onChangeViewMode,
 }) => (
   <section className="toolbar-strip" aria-label="Search, filter, and sort tasks">
     <div className="toolbar-row">
@@ -109,6 +111,29 @@ export const TaskToolbar = ({
           <RotateCcw size={14} />
           <span>Reset</span>
         </button>
+      )}
+
+      {onChangeViewMode && (
+        <div className="view-toggle" role="group" aria-label="Task view mode">
+          <button
+            type="button"
+            className={`view-toggle-btn ${viewMode === 'board' ? 'active' : ''}`}
+            onClick={() => onChangeViewMode('board')}
+            aria-pressed={viewMode === 'board'}
+          >
+            <Kanban size={14} />
+            <span>Board</span>
+          </button>
+          <button
+            type="button"
+            className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+            onClick={() => onChangeViewMode('list')}
+            aria-pressed={viewMode === 'list'}
+          >
+            <LayoutList size={14} />
+            <span>List</span>
+          </button>
+        </div>
       )}
     </div>
   </section>
