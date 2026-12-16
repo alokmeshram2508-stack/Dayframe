@@ -7,12 +7,13 @@ A full-stack, responsive task and productivity management web application built 
 ## Features
 
 ### Frontend (`frontend/`)
-- **Authentication:** User registration and login screens with validation, password visibility toggle, protected routes, and JWT session persistence.
-- **Responsive Dashboard:** Collapsible mobile navigation drawer, light/dark theme switcher, and adaptive Grid/Flexbox layouts.
-- **Task & Category Management:** Create, view, edit, and delete tasks with **priority** (`low`, `medium`, `high`, `urgent`), **status** (`todo`, `in_progress`, `completed`), **deadlines** (with overdue and due-soon indicators), **custom categories**, and interactive **action steps**.
+- **Authentication & Preview Showcase:** User registration and login screens with validation, password visibility toggle, protected routes, mini Kanban preview showcase, and JWT session persistence.
+- **Responsive Workspace & Themes:** Collapsible mobile navigation drawer, Light/Dark theme switcher, gradient Workspace Hero overview, and adaptive Grid/Flexbox layouts across desktop and mobile (`390px+`).
+- **Kanban Board & List View Toggle:** Switch between an interactive drag-and-drop **Kanban Board** (**To Do**, **In Progress**, **Completed**) and a **List View** (persisted per browser), with per-column creation and 1-click **Start**, **Complete**, and **Reopen** actions.
+- **Quick Capture & Task Management:** Instant **Quick Capture** bar (plain add or 1-click **Auto-plan**), **priority** (`low`, `medium`, `high`, `urgent`), **status**, **deadlines** (overdue and due-soon alerts), **custom categories**, and expandable inline **action steps**.
 - **Search, Filtering & Sorting:** Debounced text search, filters by status/priority/category/overdue, and sorting by creation date, deadline, priority rank, title, or last update.
-- **Statistics & Progress Tracking:** Live KPI cards, overall task completion bar, action-step completion progress, priority distribution, and per-category progress breakdown.
-- **AI Productivity Assistance:** Draft task descriptions with effort estimates and auto-suggested priority, generate duplicate-free actionable step breakdowns, and review daily focus recommendations with loading and error/retry states.
+- **Statistics & Progress Tracking:** Clickable KPI cards, SVG gradient completion ring, workflow status distribution bar, action-step completion progress, and priority/category progress breakdowns.
+- **AI Productivity Assistance:** Draft task descriptions with effort estimates and auto-suggested priority, generate duplicate-free actionable step breakdowns, and review **Daily Focus** recommendations with loading and error/retry states.
 
 ### Backend (`backend/`)
 - **RESTful API:** Modular `routes → validators → controllers → services → models` architecture with Zod request validation and centralized error handling.
@@ -40,8 +41,10 @@ A full-stack, responsive task and productivity management web application built 
 ## Project Structure
 
 ```text
+├── .dockerignore
 ├── .editorconfig
 ├── .gitignore
+├── Dockerfile                    # Multi-stage production build (frontend + backend)
 ├── package.json                  # Root orchestration scripts (dev, build, test)
 ├── README.md
 ├── frontend/                     # React + Vite web application
@@ -49,10 +52,11 @@ A full-stack, responsive task and productivity management web application built 
 │   ├── README.md
 │   ├── index.html
 │   ├── package.json
+│   ├── vercel.json               # Vercel SPA rewrite rules
 │   ├── vite.config.js
 │   └── src/
 │       ├── api/                  # Fetch client & endpoint wrappers (auth, task, category, ai)
-│       ├── components/           # Reusable UI grouped by domain (auth, common, dashboard, layout, tasks)
+│       ├── components/           # Reusable UI grouped by domain (auth, common, dashboard, layout, tasks incl. TaskBoard.jsx)
 │       ├── context/              # AuthContext, ThemeContext, ToastContext
 │       ├── hooks/                # Custom hooks (useDashboardData, useDebounce)
 │       ├── pages/                # LoginPage, RegisterPage, DashboardPage, NotFoundPage
@@ -64,7 +68,9 @@ A full-stack, responsive task and productivity management web application built 
 └── backend/                      # Node.js + Express + MongoDB REST API
     ├── .env.example
     ├── README.md
+    ├── api/                      # Vercel serverless Express entry point (index.js)
     ├── package.json
+    ├── vercel.json               # Vercel backend rewrite configuration
     ├── src/
     │   ├── config/               # Environment validation (env.js) & DB connection (db.js)
     │   ├── controllers/          # HTTP request/response handlers
