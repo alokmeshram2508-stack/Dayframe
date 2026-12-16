@@ -81,6 +81,90 @@ A full-stack, responsive task and productivity management web application built 
 
 ---
 
+## Database Schema (`backend/src/models/`)
+
+### `User`
+| Field | Type | Constraints / Notes |
+| --- | --- | --- |
+| `name` | `String` | Required, trimmed, 2–80 chars |
+| `email` | `String` | Required, unique, lowercase, trimmed, email format |
+| `password` | `String` | Required, min 8 chars, `select: false`, hashed via `bcryptjs` pre-save hook |
+| `role` | `String` | Enum: `'user' \| 'admin'`, default `'user'` |
+| `createdAt`, `updatedAt` | `Date` | Mongoose timestamps |
+
+### `Category`
+| Field | Type | Constraints / Notes |
+| --- | --- | --- |
+| `name` | `String` | Required, trimmed, 1–40 chars |
+| `nameNormalized` | `String` | Lowercase trimmed name; unique compound index `{ user: 1, nameNormalized: 1 }` |
+| `color` | `String` | 6-digit hex color (default `#4f46e5`) |
+| `icon` | `String` | Icon identifier (default `'folder'`) |
+| `user` | `ObjectId` | Ref `User`, required, indexed |
+
+### `Task`
+| Field | Type | Constraints / Notes |
+| --- | --- | --- |
+| `title` | `String` | Required, trimmed, 1–160 chars |
+| `description` | `String` | Optional, trimmed, max 4000 chars |
+| `status` | `String` | Enum: `'todo' \| 'in_progress' \| 'completed'`, default `'todo'` |
+| `priority` | `String` | Enum: `'low' \| 'medium' \| 'high' \| 'urgent'`, default `'medium'` |
+| `priorityRank` | `Number` | Derived `1..4` (`low: 1 .. urgent: 4`) for native MongoDB priority sorting |
+| `dueDate` | `Date \| null` | Optional deadline (date-only inputs normalized to `23:59:59.999Z`) |
+| `category` | `ObjectId \| null` | Ref `Category` (verified to belong to `user`; cleared to `null` if category deleted) |
+| `user` | `ObjectId` | Ref `User`, required, indexed |
+| `steps` | `Array` | Up to 30 `{ _id, text, completed }` subdocuments |
+| `aiAssisted` | `Boolean` | Default `false` |
+| `completedAt` | `Date \| null` | Automatically set when status becomes `'completed'` |
+
+---
+
+## REST API Documentation (`http://localhost:5000/api`)
+
+All protected routes require `Authorization: Bearer <jwt_token>`. Responses follow `{ success: true, data }` or `{ success: false, error: { code, message, details? } }`.
+
+### Health & Authentication
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Server health, MongoDB status, and active AI mode |
+| `POST` | `/api/auth/register` | Public | Register user (`name`, `email`, `password`), seed 4 starter categories, return JWT |
+| `POST` | `/api/auth/login` | Public | Authenticate user (`email`, `password`) and return JWT |
+| `GET` | `/api/auth/me` | Bearer | Get current authenticated user profile |
+
+### Tasks & Analytics
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/tasks` | Bearer | List user tasks (`search`, `status`, `priority`, `category`, `overdue`, `sortBy`, `sortOrder`, `page`, `limit`) |
+| `GET` | `/api/tasks/stats` | Bearer | Aggregated totals, overdue/due-soon counts, completion rate, priority & category breakdowns |
+| `POST` | `/api/tasks` | Bearer | Create a task (`title`, `description?`, `status?`, `priority?`, `dueDate?`, `category?`, `steps?`) |
+| `GET` | `/api/tasks/:id` | Bearer | Get single owned task |
+| `PATCH` | `/api/tasks/:id` | Bearer | Partially update owned task or toggle steps/status |
+| `DELETE` | `/api/tasks/:id` | Bearer | Delete owned task |
+
+### Categories
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/categories` | Bearer | List user categories with task counts |
+| `POST` | `/api/categories` | Bearer | Create category (`name`, `color?`, `icon?`) |
+| `PATCH` | `/api/categories/:id` | Bearer | Update owned category |
+| `DELETE` | `/api/categories/:id` | Bearer | Delete owned category and set affected tasks' `category` to `null` |
+
+### AI Assistance
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/ai/generate-description` | Bearer | Draft description, suggested priority, and effort estimate (`title`, `categoryName?`, `priority?`) |
+| `POST` | `/api/ai/breakdown` | Bearer | Break a task into 3–8 sequential action steps (`title`, `description?`, `maxSteps?`) |
+| `POST` | `/api/ai/daily-brief` | Bearer | Generate priority recommendations and focus tips from open tasks (`focusArea?`) |
+
+---
+
+## External APIs & AI Providers Integrated
+
+- **Google Gemini API (`generateContent`):** Supported via `AI_PROVIDER=gemini` (defaults to `gemini-2.5-flash`).
+- **OpenAI Chat Completions API:** Supported via `AI_PROVIDER=openai` (defaults to `gpt-4o-mini`, or custom `AI_BASE_URL`).
+- **Built-in Mock AI Provider:** Rule-based local engine (`backend/src/services/ai/mock.provider.js`) active when no external `AI_API_KEY` is set.
+
+---
+
 ## Application Architecture & Major Technical Decisions
 
 ### 1. Layered Backend Separation (`routes → validators → controllers → services → models`)
