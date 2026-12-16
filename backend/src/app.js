@@ -13,6 +13,7 @@ import { createApiRouter } from './routes/index.js';
  */
 export const createApp = (config) => {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(helmet());
   app.use(
