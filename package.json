@@ -5,11 +5,11 @@
   "description": "Full-stack task and productivity management system (frontend + backend)",
   "scripts": {
     "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install",
-    "build:all": "npm --prefix backend install --omit=dev && npm --prefix frontend install --include=dev && npm run build",
+    "build:all": "npm --prefix backend install --omit=dev && npm --prefix frontend install --include=dev && npm --prefix frontend run build",
     "dev": "concurrently -n BACKEND,FRONTEND -c cyan,magenta \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
-    "build": "npm --prefix frontend run build",
+    "build": "node scripts/build.mjs",
     "start": "npm --prefix backend start",
     "test": "npm --prefix backend test && npm --prefix frontend run test"
   },

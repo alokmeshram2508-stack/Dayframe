@@ -47,6 +47,8 @@ A full-stack, responsive task and productivity management web application built 
 ├── Dockerfile                    # Multi-stage production build (frontend + backend)
 ├── package.json                  # Root orchestration scripts (dev, build, test)
 ├── README.md
+├── scripts/
+│   └── build.mjs                 # Installs backend + frontend (incl. Vite) when deploying on Render/CI
 ├── frontend/                     # React + Vite web application
 │   ├── .env.example
 │   ├── README.md
