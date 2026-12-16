@@ -30,6 +30,9 @@ export const TaskCard = ({
   const { total: totalSteps, completed: completedSteps, percent: stepPercent } = getStepProgress(
     task.steps
   );
+  const previewDescription = task.description
+    ? task.description.replace(/\s*\n+\s*/g, ' · ').trim()
+    : '';
 
   const handlePrimaryCircleClick = () => {
     const nextStatus = task.status === 'completed' ? 'todo' : 'completed';
@@ -37,7 +40,11 @@ export const TaskCard = ({
   };
 
   return (
-    <article className={`card task-card ${task.status === 'completed' ? 'is-completed' : ''}`}>
+    <article
+      className={`card task-card priority-${task.priority || 'medium'} ${
+        task.status === 'completed' ? 'is-completed' : ''
+      }`}
+    >
       <div className="task-card-main">
         <button
           type="button"
@@ -76,7 +83,7 @@ export const TaskCard = ({
             </button>
           </div>
 
-          {task.description && <p className="task-desc">{task.description}</p>}
+          {previewDescription && <p className="task-desc">{previewDescription}</p>}
 
           <div className="task-meta-row">
             <span className={`badge ${statusMeta.badgeClass}`}>{statusMeta.label}</span>

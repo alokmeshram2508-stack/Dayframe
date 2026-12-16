@@ -1,6 +1,9 @@
 import { BarChart3 } from 'lucide-react';
 import { PRIORITY_META } from '../../utils/taskHelpers.js';
 
+const RING_RADIUS = 22;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 export const ProgressBreakdown = ({ stats }) => {
   const summary = stats?.summary || {
     total: 0,
@@ -24,17 +27,51 @@ export const ProgressBreakdown = ({ stats }) => {
       ? Math.round((summary.completedSteps / summary.totalSteps) * 100)
       : 0;
 
+  const ringOffset =
+    RING_CIRCUMFERENCE - (summary.completionRate / 100) * RING_CIRCUMFERENCE;
+
   return (
     <section className="card progress-card" aria-label="Progress and breakdown">
       <div className="section-header">
-        <h2>
-          <BarChart3 size={17} />
-          <span>Progress &amp; Status Analysis</span>
-        </h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <div className="completion-ring-wrap" aria-hidden="true">
+            <svg width="56" height="56" viewBox="0 0 56 56">
+              <circle
+                className="ring-bg"
+                cx="28"
+                cy="28"
+                r={RING_RADIUS}
+                strokeWidth="5"
+                fill="none"
+              />
+              <circle
+                className="ring-fg"
+                cx="28"
+                cy="28"
+                r={RING_RADIUS}
+                strokeWidth="5"
+                fill="none"
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={ringOffset}
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="ring-label">{summary.completionRate}%</span>
+          </div>
+          <div>
+            <h2>
+              <BarChart3 size={16} />
+              <span>Progress &amp; Status Analysis</span>
+            </h2>
+            <p className="section-sub">
+              {summary.completed} of {total} {total === 1 ? 'task' : 'tasks'} finished
+            </p>
+          </div>
+        </div>
         <span className="badge badge-accent">{summary.completionRate}% completed</span>
       </div>
 
-      <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div style={{ display: 'grid', gap: '0.8rem' }}>
         <div>
           <div className="mini-bar-meta" style={{ marginBottom: '0.35rem' }}>
             <span>Workflow status</span>
@@ -117,9 +154,8 @@ export const ProgressBreakdown = ({ stats }) => {
                     <div
                       className="mini-fill"
                       style={{
-                        width: `${item.total > 0 ? Math.max(pct, item.total > 0 ? 8 : 0) : 0}%`,
+                        width: `${pct}%`,
                         backgroundColor: meta?.color || 'var(--accent)',
-                        opacity: item.completed > 0 ? 1 : 0.3,
                       }}
                     />
                   </div>
@@ -153,9 +189,8 @@ export const ProgressBreakdown = ({ stats }) => {
                       <div
                         className="mini-fill"
                         style={{
-                          width: `${pct > 0 ? pct : cat.total > 0 ? 8 : 0}%`,
+                          width: `${pct}%`,
                           backgroundColor: cat.color,
-                          opacity: cat.completed > 0 ? 1 : 0.3,
                         }}
                       />
                     </div>

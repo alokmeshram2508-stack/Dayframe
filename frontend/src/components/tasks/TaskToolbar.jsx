@@ -7,7 +7,7 @@ export const TaskToolbar = ({
   onChangeFilter,
   onResetFilters,
 }) => (
-  <section className="card toolbar-card" aria-label="Search, filter, and sort tasks">
+  <section className="toolbar-strip" aria-label="Search, filter, and sort tasks">
     <div className="toolbar-row">
       <div className="search-box">
         <Search size={16} />

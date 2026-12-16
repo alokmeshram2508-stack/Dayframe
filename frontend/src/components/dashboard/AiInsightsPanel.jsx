@@ -21,13 +21,14 @@ export const AiInsightsPanel = ({
   return (
     <section className="card ai-panel" aria-label="Daily focus recommendations">
       <div className="section-header">
-        <h2>
-          <Compass size={17} color="var(--accent)" />
-          <span>Daily Focus</span>
-        </h2>
-        <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-          Smart priority brief
-        </span>
+        <div>
+          <h2>
+            <Compass size={17} color="var(--accent)" />
+            <span>Daily Focus</span>
+          </h2>
+          <p className="section-sub">Recommended priorities based on deadlines &amp; urgency</p>
+        </div>
+        <span className="badge badge-accent">Focus Brief</span>
       </div>
 
       <form className="ai-controls-row" onSubmit={handleSubmit}>
