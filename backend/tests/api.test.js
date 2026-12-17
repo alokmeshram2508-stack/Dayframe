@@ -428,6 +428,29 @@ describe('AI Integration & Error Handling', () => {
         const loaded = loadEnv();
         assert.equal(loaded.ai.provider, 'gemini');
         assert.equal(loaded.ai.apiKey, 'AIzaSyFakeTestGeminiKeyValue');
+
+        const prevNodeEnv = process.env.NODE_ENV;
+        const prevRender = process.env.RENDER;
+        const prevFallback = process.env.ALLOW_MEMORY_DB_FALLBACK;
+        const prevMongo = process.env.MONGODB_URI;
+        try {
+          delete process.env.NODE_ENV;
+          process.env.RENDER = 'true';
+          process.env.ALLOW_MEMORY_DB_FALLBACK = 'true';
+          process.env.MONGODB_URI = 'mongodb+srv://u:p@cluster0.test.mongodb.net/dayframe';
+          const renderEnv = loadEnv();
+          assert.equal(renderEnv.nodeEnv, 'production');
+          assert.equal(renderEnv.allowMemoryFallback, false);
+        } finally {
+          const restoreEnv = (key, val) => {
+            if (val === undefined) delete process.env[key];
+            else process.env[key] = val;
+          };
+          restoreEnv('NODE_ENV', prevNodeEnv);
+          restoreEnv('RENDER', prevRender);
+          restoreEnv('ALLOW_MEMORY_DB_FALLBACK', prevFallback);
+          restoreEnv('MONGODB_URI', prevMongo);
+        }
       } finally {
         process.env.JWT_SECRET = prevEnv.JWT_SECRET;
         process.env.AI_PROVIDER = prevEnv.AI_PROVIDER;

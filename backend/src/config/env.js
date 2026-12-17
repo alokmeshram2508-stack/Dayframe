@@ -24,7 +24,8 @@ const parsePort = (value, fallback = 5000) => {
  * @returns {object} Normalized runtime config.
  */
 export const loadEnv = () => {
-  const nodeEnv = process.env.NODE_ENV || 'development';
+  const isHostedProduction = Boolean(process.env.RENDER || process.env.VERCEL);
+  const nodeEnv = process.env.NODE_ENV?.trim() || (isHostedProduction ? 'production' : 'development');
   const jwtSecret = process.env.JWT_SECRET?.trim();
 
   if (!jwtSecret || jwtSecret.length < 16) {

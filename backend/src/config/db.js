@@ -45,9 +45,11 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
 
   pendingConnectionPromise = (async () => {
     try {
-      const shouldUseMemoryDirectly = mongodbUri === 'memory' || (!mongodbUri && allowMemoryFallback);
+      const shouldUseMemoryDirectly =
+        (mongodbUri === 'memory' && nodeEnv !== 'production') || (!mongodbUri && allowMemoryFallback);
+      let externalError = null;
 
-      if (!shouldUseMemoryDirectly && mongodbUri) {
+      if (!shouldUseMemoryDirectly && mongodbUri && mongodbUri !== 'memory') {
         const isLocalDevUri =
           nodeEnv === 'development' && allowMemoryFallback && /127\.0\.0\.1|localhost/i.test(mongodbUri);
         try {
@@ -56,6 +58,7 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
           });
           return { mode: 'external', uri: mongodbUri };
         } catch (error) {
+          externalError = error;
           if (!allowMemoryFallback || nodeEnv === 'production') {
             throw error;
           }
@@ -66,10 +69,22 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
       }
 
       if (!allowMemoryFallback && nodeEnv !== 'test') {
-        throw new Error('Database connection failed and in-memory fallback is disabled.');
+        throw new Error(
+          externalError
+            ? `Database connection failed: ${externalError.message}`
+            : 'Invalid or missing MONGODB_URI for production. Set a MongoDB Atlas connection string.'
+        );
       }
 
-      const { MongoMemoryServer } = await import('mongodb-memory-server');
+      let MongoMemoryServer;
+      try {
+        ({ MongoMemoryServer } = await import('mongodb-memory-server'));
+      } catch (importErr) {
+        const reason = externalError?.message || importErr.message;
+        throw new Error(
+          `Database connection failed (${reason}). Configure a valid MongoDB Atlas MONGODB_URI and set NODE_ENV=production.`
+        );
+      }
       const shouldPersistDevData = nodeEnv !== 'test' && mongodbUri !== 'memory';
 
       if (shouldPersistDevData) {
