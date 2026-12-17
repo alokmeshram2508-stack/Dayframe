@@ -31,17 +31,19 @@ A full-stack, responsive task and productivity management web application built 
 ## Screenshots
 
 ### Authentication & Kanban Preview
-![Dayframe Login Showcase](docs/screenshots/login-showcase.png)
+![Dayframe Login Showcase](screenshots/login-showcase.png)
 
 ### Dashboard — Kanban Board View (Light & Dark Themes)
-![Dashboard Kanban Light](docs/screenshots/dashboard-kanban-light.png)
-![Dashboard Kanban Dark](docs/screenshots/dashboard-kanban-dark.png)
+![Dashboard Kanban Light](screenshots/dashboard-kanban-light.png)
+![Dashboard Kanban Dark](screenshots/dashboard-kanban-dark.png)
 
 ### Compact List View & Quick Capture Auto-Plan
-![Dashboard List View](docs/screenshots/dashboard-list-view.png)
+![Dashboard List View](screenshots/dashboard-list-view.png)
 
 ### Responsive Mobile View (`390px`)
-<img src="docs/screenshots/mobile-responsive.png" alt="Dayframe Mobile Responsive View" width="320" />
+<img src="screenshots/mobile-responsive.png" alt="Dayframe Mobile Responsive View" width="320" />
+
+- **Demo Recording:** [screenshots/recording.mp4](screenshots/recording.mp4)
 
 ---
 
@@ -67,8 +69,7 @@ A full-stack, responsive task and productivity management web application built 
 ├── Dockerfile                    # Multi-stage production build (frontend + backend)
 ├── package.json                  # Root orchestration scripts (dev, build, test)
 ├── README.md
-├── docs/
-│   └── screenshots/              # Application UI screenshots (desktop light/dark, list, mobile)
+├── screenshots/                  # Application screenshots & demo recording.mp4
 ├── scripts/
 │   └── build.mjs                 # Installs backend + frontend (incl. Vite) when deploying on Render/CI
 ├── frontend/                     # React + Vite web application
