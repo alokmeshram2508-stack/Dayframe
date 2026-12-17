@@ -25,6 +25,23 @@ A full-stack, responsive task and productivity management web application built 
 
 ---
 
+## Screenshots
+
+### Authentication & Kanban Preview
+![Dayframe Login Showcase](docs/screenshots/login-showcase.png)
+
+### Dashboard — Kanban Board View (Light & Dark Themes)
+![Dashboard Kanban Light](docs/screenshots/dashboard-kanban-light.png)
+![Dashboard Kanban Dark](docs/screenshots/dashboard-kanban-dark.png)
+
+### Compact List View & Quick Capture Auto-Plan
+![Dashboard List View](docs/screenshots/dashboard-list-view.png)
+
+### Responsive Mobile View (`390px`)
+<img src="docs/screenshots/mobile-responsive.png" alt="Dayframe Mobile Responsive View" width="320" />
+
+---
+
 ## Technologies Used
 
 | Layer | Technologies |
@@ -47,6 +64,8 @@ A full-stack, responsive task and productivity management web application built 
 ├── Dockerfile                    # Multi-stage production build (frontend + backend)
 ├── package.json                  # Root orchestration scripts (dev, build, test)
 ├── README.md
+├── docs/
+│   └── screenshots/              # Application UI screenshots (desktop light/dark, list, mobile)
 ├── scripts/
 │   └── build.mjs                 # Installs backend + frontend (incl. Vite) when deploying on Render/CI
 ├── frontend/                     # React + Vite web application
