@@ -188,11 +188,12 @@ All protected routes require `Authorization: Bearer <jwt_token>`. Responses foll
 
 ---
 
-## External APIs & AI Providers Integrated
+## External APIs & AI Tools Used
 
 - **Google Gemini API (`generateContent`):** Supported via `AI_PROVIDER=gemini` (defaults to `gemini-2.5-flash`).
 - **OpenAI Chat Completions API:** Supported via `AI_PROVIDER=openai` (defaults to `gpt-4o-mini`, or custom `AI_BASE_URL`).
 - **Built-in Mock AI Provider:** Rule-based local engine (`backend/src/services/ai/mock.provider.js`) active when no external `AI_API_KEY` is set.
+- **Development & Cloud Services:** Google Antigravity (AI coding assistant used during development and QA), MongoDB Atlas (cloud database), and Render (live deployment).
 
 ---
 
@@ -315,3 +316,9 @@ In production, Express automatically serves `frontend/dist` alongside `/api/*` w
 - **Start Command:** `npm start`
 - **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, plus optional `AI_PROVIDER` / `AI_API_KEY`.
 - **Docker:** A multi-stage [Dockerfile](Dockerfile) is included at the repository root.
+
+---
+
+## Implementation Confirmation
+
+This Dayframe submission is an independently verified and submitted project implementation, with all third-party libraries, external APIs, cloud infrastructure, and AI coding assistance accurately disclosed above.
