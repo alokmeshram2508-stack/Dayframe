@@ -68,7 +68,7 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
         }
       }
 
-      if (!allowMemoryFallback && nodeEnv !== 'test') {
+      if (nodeEnv === 'production' || (!allowMemoryFallback && nodeEnv !== 'test')) {
         throw new Error(
           externalError
             ? `Database connection failed: ${externalError.message}`
