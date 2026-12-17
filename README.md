@@ -2,6 +2,9 @@
 
 A full-stack, responsive task and productivity management web application built with **React**, **Node.js / Express**, **MongoDB (Mongoose)**, and modular **AI Assistance** (Google Gemini, OpenAI, or a built-in Mock AI fallback).
 
+- **Live Deployed Application:** https://dayframe-kqpk.onrender.com
+- **GitHub Repository:** https://github.com/alokmeshram2508-stack/Dayframe
+
 ---
 
 ## Features
@@ -307,7 +310,7 @@ Create a free cluster on MongoDB Atlas, allow network access (`0.0.0.0/0` for se
 
 In production, Express automatically serves `frontend/dist` alongside `/api/*` when `frontend/dist/index.html` is built (`SERVE_FRONTEND=true` by default), so you can deploy **both frontend and backend as a single service** (Render / Railway / VPS / Docker):
 
-- **Build Command:** `npm run build:all`
+- **Build Command:** `npm install && npm run build` (uses [scripts/build.mjs](scripts/build.mjs)) or `npm run build:all`
 - **Start Command:** `npm start`
 - **Environment Variables:** `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, plus optional `AI_PROVIDER` / `AI_API_KEY`.
 - **Docker:** A multi-stage [Dockerfile](Dockerfile) is included at the repository root.
