@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { createApp, defaultFrontendDist } from '../src/app.js';
 import { connectDatabase, disconnectDatabase } from '../src/config/db.js';
 import { loadEnv } from '../src/config/env.js';
 import { Category } from '../src/models/Category.js';
@@ -454,6 +454,8 @@ describe('AI Integration & Error Handling', () => {
         const apiMissingRes = await request(singleServerApp).get('/api/does-not-exist');
         assert.equal(apiMissingRes.status, 404);
         assert.equal(apiMissingRes.body.error.code, 'ROUTE_NOT_FOUND');
+
+        assert.equal(defaultFrontendDist.endsWith(path.join('frontend', 'dist')), true);
       } finally {
         fs.rmSync(tmpDist, { recursive: true, force: true });
       }

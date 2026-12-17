@@ -12,7 +12,7 @@ import { createApiRouter } from './routes/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const defaultFrontendDist = path.resolve(__dirname, '../../../frontend/dist');
+export const defaultFrontendDist = path.resolve(__dirname, '../../frontend/dist');
 
 /**
  * Builds and configures the Express application with injected runtime config.

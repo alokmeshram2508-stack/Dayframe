@@ -52,7 +52,7 @@ export const connectDatabase = async ({ mongodbUri, allowMemoryFallback, nodeEnv
           nodeEnv === 'development' && allowMemoryFallback && /127\.0\.0\.1|localhost/i.test(mongodbUri);
         try {
           await mongoose.connect(mongodbUri, {
-            serverSelectionTimeoutMS: isLocalDevUri ? 1000 : 4000,
+            serverSelectionTimeoutMS: isLocalDevUri ? 1000 : nodeEnv === 'production' ? 15000 : 4000,
           });
           return { mode: 'external', uri: mongodbUri };
         } catch (error) {
